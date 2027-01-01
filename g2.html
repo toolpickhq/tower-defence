@@ -1,0 +1,2136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1714">
+  <title>حراس الآثار | Guardians of Antiquities</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8ddc1;
+      --muted: #a99f87;
+      --gold: #e8b85a;
+      --teal: #56c2af;
+      --panel: rgba(9, 20, 17, .93);
+      --line: rgba(224, 190, 119, .25);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #091411; }
+    body { color: var(--ink); font-family: Tahoma, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; font: inherit; }
+    button:focus-visible, canvas:focus-visible { outline: 2px solid #77d4bc; outline-offset: 2px; }
+    #app { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #0c1915; }
+    .topbar {
+      z-index: 12; flex: 0 0 76px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 7px 18px; border-bottom: 1px solid rgba(226, 190, 116, .25);
+      background: linear-gradient(180deg, rgba(18, 34, 28, .99), rgba(9, 20, 17, .97));
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .23);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 225px; }
+    .brand-seal {
+      width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
+      border: 1px solid rgba(236, 191, 96, .58); background: radial-gradient(circle at 50% 36%, #70532c, #243a30 66%, #10221c);
+      box-shadow: inset 0 0 0 3px rgba(224, 187, 106, .09), 0 0 18px rgba(213, 159, 72, .14);
+    }
+    .brand-seal svg { width: 30px; height: 30px; }
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand-ar { color: #f4e7c8; font-size: 19px; font-weight: 800; letter-spacing: .01em; }
+    .brand-en { margin-top: 4px; color: #b5a37c; font-family: Georgia, serif; font-size: 10px; letter-spacing: .13em; direction: ltr; text-align: right; }
+    .hud-stats { display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; }
+    .stat {
+      min-width: 94px; display: flex; align-items: center; gap: 7px; padding: 7px 10px;
+      border-right: 1px solid rgba(222, 190, 128, .16); color: #f0e3c4;
+    }
+    .stat:first-child { border-right: 0; }
+    .stat-icon { width: 25px; height: 25px; display: grid; place-items: center; color: var(--gold); font-size: 18px; }
+    .stat-icon svg { width: 21px; height: 21px; }
+    .stat-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .stat-label { color: #9f9b83; font-size: 10px; white-space: nowrap; }
+    .stat-value { color: #f2e4c2; font-size: 15px; font-weight: 800; line-height: 1; white-space: nowrap; }
+    .health-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .health-line { display: flex; align-items: center; gap: 5px; }
+    .life-meter { width: 47px; height: 4px; overflow: hidden; border-radius: 4px; background: #354038; }
+    .life-meter i { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #dc7046, #6fd08c); transition: width .25s; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .ui-button {
+      min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px;
+      border: 1px solid rgba(214, 188, 128, .23); border-radius: 8px; background: rgba(255, 255, 255, .045);
+      color: #d8cfb6; cursor: pointer; transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .ui-button:hover:not(:disabled) { border-color: rgba(239, 200, 121, .66); background: rgba(235, 190, 102, .12); transform: translateY(-1px); }
+    .ui-button:disabled { opacity: .42; cursor: not-allowed; }
+    .ui-button svg { width: 17px; height: 17px; flex: 0 0 auto; }
+    .ui-button.action-primary { min-width: 132px; border-color: rgba(229, 184, 88, .68); background: linear-gradient(145deg, #a87830, #765025); color: #fff0cc; font-weight: 800; box-shadow: inset 0 1px rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.16); }
+    .ui-button.action-primary:hover:not(:disabled) { background: linear-gradient(145deg, #c18a38, #875f29); }
+    .ui-button.icon-only { width: 38px; padding: 0; }
+    .arena { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; isolation: isolate; background: #9d7949; }
+    #gameCanvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #gameCanvas.is-dragging { cursor: grabbing; }
+    .power-rail, .minimap-shell, .selection-panel, .camera-controls, .canvas-hint, .toast, .pause-curtain { position: absolute; z-index: 4; }
+    .power-rail {
+      top: 14px; left: 14px; width: 174px; max-height: calc(100% - 28px); overflow: hidden;
+      padding: 9px; border: 1px solid rgba(221, 193, 133, .28); border-radius: 11px;
+      background: linear-gradient(155deg, rgba(15, 31, 26, .96), rgba(9, 19, 17, .91));
+      box-shadow: 0 12px 34px rgba(2, 9, 7, .34), inset 0 1px rgba(255,255,255,.035);
+      animation: rail-arrive .65s .12s both cubic-bezier(.2,.8,.2,1);
+    }
+    .rail-title { display: flex; align-items: center; justify-content: space-between; margin: 0 3px 8px; color: #d6bc83; font-size: 12px; font-weight: 800; }
+    .rail-title small { color: #87917b; font-size: 9px; font-weight: 400; }
+    .power-list { display: grid; grid-template-columns: 1fr; gap: 4px; max-height: calc(100% - 27px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #51664f transparent; }
+    .power-button {
+      position: relative; min-width: 0; height: 41px; display: grid; grid-template-columns: 31px minmax(0, 1fr) auto; align-items: center; gap: 5px;
+      padding: 3px 6px; overflow: hidden; border: 1px solid rgba(215, 205, 164, .09); border-radius: 7px;
+      background: rgba(255, 255, 255, .035); text-align: right; cursor: pointer; transition: border-color .16s, background .16s, opacity .16s;
+    }
+    .power-button:hover:not(:disabled) { border-color: var(--power-color); background: color-mix(in srgb, var(--power-color) 13%, rgba(255,255,255,.04)); }
+    .power-button:disabled { cursor: not-allowed; opacity: .5; }
+    .power-icon { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 7px; color: var(--power-color); background: color-mix(in srgb, var(--power-color) 14%, transparent); }
+    .power-icon svg { width: 19px; height: 19px; }
+    .power-name { overflow: hidden; color: #ddd4bc; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+    .power-cooldown { min-width: 25px; color: #8d9c83; font-size: 9px; text-align: center; white-space: nowrap; }
+    .power-cooldown.ready { color: #7bd1a3; }
+    .minimap-shell {
+      top: 14px; right: 14px; width: 204px; padding: 8px; border: 1px solid rgba(226, 198, 137, .28); border-radius: 10px;
+      background: rgba(11, 23, 19, .92); box-shadow: 0 10px 30px rgba(3, 10, 8, .33); animation: map-arrive .7s .2s both ease-out;
+    }
+    .minimap-head { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 5px; color: #d2bd8d; font-size: 10px; }
+    .minimap-head span:last-child { color: #7e987b; font-size: 9px; }
+    #miniMap { width: 100%; height: 112px; display: block; overflow: hidden; border: 1px solid rgba(224, 203, 153, .17); border-radius: 5px; cursor: crosshair; }
+    .camera-controls { top: 166px; right: 14px; display: flex; gap: 4px; }
+    .camera-controls button { width: 31px; height: 29px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(223, 201, 151, .23); border-radius: 6px; background: rgba(13, 27, 22, .89); color: #e9d8b3; cursor: pointer; }
+    .camera-controls button:hover { border-color: #d4ae61; background: #233c31; }
+    .camera-controls svg { width: 15px; height: 15px; }
+    .canvas-hint { right: 50%; bottom: 12px; transform: translateX(50%); padding: 7px 13px; border: 1px solid rgba(223, 199, 145, .17); border-radius: 7px; background: rgba(11, 24, 19, .72); color: rgba(240, 228, 197, .83); font-size: 10px; white-space: nowrap; pointer-events: none; transition: opacity .4s; }
+    .canvas-hint strong { color: #f0c873; font-weight: 700; }
+    .selection-panel {
+      right: 15px; bottom: 13px; width: min(306px, calc(100% - 30px)); padding: 12px;
+      border: 1px solid rgba(226, 193, 120, .34); border-radius: 10px; background: rgba(11, 24, 20, .96);
+      box-shadow: 0 12px 32px rgba(0,0,0,.38); animation: panel-in .2s ease-out;
+    }
+    .selection-head { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; border-bottom: 1px solid rgba(220, 192, 133, .14); }
+    .selection-badge { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--tower-color) 42%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--tower-color) 12%, transparent); color: var(--tower-color); }
+    .selection-badge svg { width: 25px; height: 25px; }
+    .selection-title { color: #efe2c3; font-size: 14px; font-weight: 800; }
+    .selection-subtitle { margin-top: 3px; color: #9d9b84; font-size: 10px; }
+    .selection-stats { display: flex; gap: 15px; padding: 9px 1px; color: #b7af98; font-size: 10px; }
+    .selection-stats b { margin-right: 3px; color: #e8c574; font-size: 11px; }
+    .selection-buttons { display: flex; gap: 7px; }
+    .selection-buttons button { flex: 1; min-height: 34px; border: 1px solid rgba(230, 193, 116, .3); border-radius: 6px; background: rgba(230, 193, 116, .1); color: #f0d38e; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .selection-buttons button:hover:not(:disabled) { background: rgba(230, 193, 116, .2); }
+    .selection-buttons button.sell { border-color: rgba(207, 120, 87, .3); background: rgba(167, 73, 54, .12); color: #e4a088; }
+    .selection-buttons button:disabled { opacity: .42; cursor: not-allowed; }
+    .toast { top: 17px; left: 50%; transform: translateX(-50%) translateY(-8px); max-width: min(440px, calc(100% - 24px)); padding: 9px 17px; border: 1px solid rgba(231, 192, 110, .4); border-radius: 7px; background: rgba(12, 27, 21, .94); color: #f1dfb8; font-size: 12px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .toast.visible { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .pause-curtain { inset: 0; display: grid; place-items: center; background: rgba(8, 18, 16, .3); color: #fff0c8; font-size: clamp(20px, 4vw, 34px); font-weight: 800; letter-spacing: .05em; text-shadow: 0 4px 25px #07110e; pointer-events: none; }
+    .build-dock {
+      z-index: 10; flex: 0 0 127px; display: flex; flex-direction: column; padding: 7px 14px 8px; overflow: hidden;
+      border-top: 1px solid rgba(223, 189, 116, .28); background: linear-gradient(180deg, #13251f, #0a1713 78%);
+      box-shadow: 0 -10px 28px rgba(3, 10, 8, .3);
+    }
+    .dock-head { min-height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 3px 5px; }
+    .dock-title { color: #e0ce9f; font-size: 11px; font-weight: 800; }
+    .dock-hint { color: #819184; font-size: 9px; }
+    .tower-list { min-height: 0; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 1px 1px 4px; scrollbar-width: thin; scrollbar-color: #53684d transparent; }
+    .tower-button {
+      position: relative; flex: 1 0 104px; min-width: 104px; max-width: 150px; height: 88px; display: grid; grid-template-columns: 38px 1fr; grid-template-rows: 1fr auto;
+      align-items: center; column-gap: 7px; padding: 8px 8px 7px; border: 1px solid rgba(215, 203, 163, .12); border-radius: 8px;
+      background: linear-gradient(145deg, rgba(40, 56, 46, .75), rgba(19, 34, 28, .9)); text-align: right; cursor: pointer; transition: border-color .15s, background .15s, transform .15s, opacity .15s;
+    }
+    .tower-button:hover:not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tower-color) 58%, transparent); background: linear-gradient(145deg, rgba(57, 72, 54, .9), rgba(21, 40, 32, .97)); }
+    .tower-button.active { border-color: var(--tower-color); background: color-mix(in srgb, var(--tower-color) 18%, #14231d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tower-color) 28%, transparent), 0 0 12px color-mix(in srgb, var(--tower-color) 15%, transparent); }
+    .tower-button:disabled { opacity: .45; cursor: not-allowed; }
+    .tower-icon { grid-row: 1 / span 2; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--tower-color) 36%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--tower-color) 13%, #10201a); color: var(--tower-color); }
+    .tower-icon svg { width: 26px; height: 26px; }
+    .tower-name { overflow: hidden; align-self: end; color: #e0d7bd; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+    .tower-price { align-self: start; margin-top: 4px; color: #e8bd68; font-size: 10px; font-weight: 800; }
+    .dock-gold { color: #d0ad61; }
+    .screen-overlay { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(4, 12, 10, .74); backdrop-filter: blur(6px); animation: shade-in .32s ease-out; }
+    .modal-panel {
+      position: relative; width: min(760px, 100%); max-height: min(92dvh, 880px); overflow-y: auto; padding: clamp(20px, 4vw, 34px);
+      border: 1px solid rgba(228, 194, 117, .45); border-radius: 16px; background:
+        radial-gradient(ellipse at 50% -12%, rgba(143, 107, 46, .24), transparent 49%),
+        linear-gradient(155deg, rgba(21, 39, 31, .99), rgba(9, 20, 17, .99));
+      box-shadow: 0 25px 90px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.05); animation: modal-rise .45s cubic-bezier(.2,.75,.2,1) both;
+    }
+    .modal-kicker { margin-bottom: 8px; color: #d4aa58; font-size: 10px; letter-spacing: .2em; text-align: center; }
+    .modal-title { margin: 0; color: #f2e5c8; font-size: clamp(25px, 5vw, 39px); font-weight: 900; text-align: center; text-shadow: 0 4px 20px rgba(226, 175, 79, .13); }
+    .modal-english { margin-top: 4px; color: #b49d69; font-family: Georgia, serif; font-size: 11px; letter-spacing: .17em; direction: ltr; text-align: center; }
+    .modal-intro { max-width: 560px; margin: 13px auto 19px; color: #b9b6a1; font-size: 13px; line-height: 1.8; text-align: center; }
+    .difficulty-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .difficulty-option {
+      position: relative; min-height: 137px; display: flex; flex-direction: column; justify-content: space-between; gap: 11px; padding: 14px;
+      border: 1px solid rgba(217, 203, 158, .19); border-radius: 10px; background: rgba(255,255,255,.035); text-align: right; cursor: pointer; transition: transform .18s, border-color .18s, background .18s;
+    }
+    .difficulty-option:hover { transform: translateY(-2px); border-color: rgba(223, 189, 111, .55); }
+    .difficulty-option.selected { border-color: #e2b357; background: linear-gradient(145deg, rgba(173, 125, 50, .21), rgba(255,255,255,.035)); box-shadow: inset 0 0 0 1px rgba(226, 179, 87, .14), 0 0 22px rgba(224, 173, 75, .07); }
+    .difficulty-option.selected::after { position: absolute; top: 10px; left: 11px; width: 8px; height: 8px; border-radius: 50%; background: #e9bb5f; box-shadow: 0 0 12px #e9bb5f; content: ''; }
+    .difficulty-name { display: block; color: #f1e3c3; font-size: 17px; font-weight: 800; }
+    .difficulty-vibe { display: block; margin-top: 4px; color: #98aa91; font-size: 10px; }
+    .difficulty-meta { display: flex; flex-direction: column; gap: 4px; color: #b8b7a1; font-size: 10px; }
+    .difficulty-meta b { color: #ebc46e; font-weight: 700; }
+    .guide-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 17px 0 19px; padding: 12px 0; border-top: 1px solid rgba(221, 194, 136, .13); border-bottom: 1px solid rgba(221, 194, 136, .13); }
+    .guide-step { display: flex; align-items: flex-start; gap: 7px; color: #aeb29b; font-size: 10px; line-height: 1.55; }
+    .guide-number { width: 20px; height: 20px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid rgba(227, 188, 98, .45); border-radius: 50%; color: #e8c373; font-size: 10px; }
+    .modal-actions { display: flex; align-items: center; justify-content: center; gap: 9px; }
+    .modal-primary, .modal-secondary { min-height: 43px; padding: 0 24px; border-radius: 8px; cursor: pointer; transition: background .16s, transform .16s; }
+    .modal-primary { min-width: 190px; border: 1px solid #d6a94c; background: linear-gradient(145deg, #a9782e, #765024); color: #fff0cd; font-size: 13px; font-weight: 800; box-shadow: 0 5px 18px rgba(0,0,0,.18); }
+    .modal-primary:hover:not(:disabled) { transform: translateY(-1px); background: linear-gradient(145deg, #bf8d3a, #8c632c); }
+    .modal-primary:disabled { opacity: .42; cursor: not-allowed; }
+    .modal-secondary { border: 1px solid rgba(219, 198, 145, .23); background: rgba(255,255,255,.035); color: #c5bea8; font-size: 12px; }
+    .modal-secondary:hover { background: rgba(255,255,255,.09); }
+    .result-mark { width: 64px; height: 64px; display: grid; place-items: center; margin: 0 auto 12px; border: 1px solid rgba(226, 189, 103, .55); border-radius: 50%; color: #e6bf68; background: radial-gradient(circle, rgba(231, 182, 83, .2), rgba(231, 182, 83, .025)); box-shadow: 0 0 35px rgba(227, 176, 70, .15); }
+    .result-mark svg { width: 38px; height: 38px; }
+    .result-copy { max-width: 510px; margin: 13px auto 19px; color: #bdb7a0; font-size: 13px; line-height: 1.8; text-align: center; }
+    .result-stats { display: flex; justify-content: center; gap: 30px; margin: 18px 0 23px; }
+    .result-stat { display: flex; flex-direction: column; gap: 4px; color: #a3a58f; font-size: 10px; text-align: center; }
+    .result-stat b { color: #ebc66e; font-size: 17px; }
+    .help-list { display: grid; gap: 10px; max-width: 540px; margin: 20px auto; }
+    .help-line { display: grid; grid-template-columns: 31px 1fr; align-items: start; gap: 9px; color: #c3bea8; font-size: 12px; line-height: 1.7; }
+    .help-line i { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid rgba(222, 184, 98, .42); border-radius: 7px; color: #e7c36f; font-size: 12px; font-style: normal; }
+    .modal-close { position: absolute; top: 12px; left: 12px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid rgba(231, 215, 174, .19); border-radius: 7px; background: rgba(255,255,255,.045); color: #cdc2a1; cursor: pointer; }
+    .modal-close:hover { background: rgba(255,255,255,.12); }
+    .modal-close svg { width: 15px; height: 15px; }
+    .launch-flare { animation: flare 1.8s ease-in-out infinite; }
+    @keyframes shade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modal-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes rail-arrive { from { opacity: 0; transform: translateX(-9px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes map-arrive { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes flare { 0%, 100% { box-shadow: 0 0 10px rgba(229,184,88,.12); } 50% { box-shadow: 0 0 20px rgba(229,184,88,.28); } }
+    @media (max-width: 1020px) {
+      .topbar { flex-basis: 98px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 42px 43px; grid-template-areas: "brand stats" "actions actions"; gap: 1px 4px; padding: 5px 9px 6px; }
+      .brand { grid-area: brand; min-width: 0; gap: 7px; }
+      .brand-seal { width: 35px; height: 35px; }
+      .brand-seal svg { width: 24px; height: 24px; }
+      .brand-ar { font-size: 15px; }
+      .brand-en { margin-top: 2px; font-size: 8px; letter-spacing: .08em; }
+      .hud-stats { grid-area: stats; gap: 1px; }
+      .stat { min-width: 0; gap: 4px; padding: 4px 6px; }
+      .stat-icon { width: 19px; height: 21px; font-size: 14px; }
+      .stat-icon svg { width: 16px; height: 16px; }
+      .stat-label { font-size: 8px; }
+      .stat-value { font-size: 12px; }
+      .life-meter { display: none; }
+      .header-actions { grid-area: actions; justify-content: center; gap: 5px; }
+      .ui-button { min-height: 34px; gap: 5px; padding: 0 8px; font-size: 10px; }
+      .ui-button.action-primary { min-width: 116px; }
+      .ui-button.icon-only { width: 34px; min-height: 34px; }
+      .ui-button svg { width: 15px; height: 15px; }
+      .build-dock { flex-basis: 112px; padding: 5px 8px 6px; }
+      .dock-head { min-height: 17px; padding-bottom: 3px; }
+      .dock-title { font-size: 10px; }
+      .dock-hint { font-size: 8px; }
+      .tower-list { gap: 5px; }
+      .tower-button { flex-basis: 91px; min-width: 91px; height: 80px; grid-template-columns: 31px 1fr; column-gap: 5px; padding: 6px; }
+      .tower-icon { width: 30px; height: 30px; }
+      .tower-icon svg { width: 22px; height: 22px; }
+      .tower-name { font-size: 9px; }
+      .tower-price { font-size: 9px; }
+      .power-rail { top: 8px; left: 8px; right: 8px; width: auto; max-height: none; padding: 5px; }
+      .rail-title { display: none; }
+      .power-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-height: none; overflow: visible; }
+      .power-button { height: 45px; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 2px 1px; border-radius: 6px; text-align: center; }
+      .power-icon { width: 19px; height: 19px; border-radius: 5px; }
+      .power-icon svg { width: 15px; height: 15px; }
+      .power-name { width: 100%; font-size: 8px; line-height: 1.1; text-align: center; }
+      .power-cooldown { position: absolute; top: 1px; left: 2px; min-width: 15px; padding: 0 2px; border-radius: 3px; background: rgba(5, 13, 10, .7); font-size: 7px; }
+      .minimap-shell { top: 111px; right: 8px; width: 139px; padding: 5px; }
+      .minimap-head { margin-bottom: 3px; font-size: 8px; }
+      .minimap-head span:last-child { font-size: 7px; }
+      #miniMap { height: 78px; }
+      .camera-controls { top: 213px; right: 8px; }
+      .camera-controls button { width: 28px; height: 26px; }
+      .canvas-hint { display: none; }
+      .selection-panel { right: 8px; bottom: 8px; width: min(282px, calc(100% - 16px)); padding: 9px; }
+      .selection-head { padding-bottom: 6px; }
+      .selection-badge { width: 31px; height: 31px; }
+      .selection-title { font-size: 12px; }
+      .selection-subtitle { font-size: 9px; }
+      .selection-stats { padding: 6px 1px; font-size: 9px; }
+      .selection-buttons button { min-height: 30px; font-size: 10px; }
+      .toast { top: 6px; font-size: 10px; }
+      .difficulty-grid { gap: 6px; }
+      .difficulty-option { min-height: 124px; padding: 10px; }
+      .difficulty-name { font-size: 15px; }
+      .difficulty-meta { font-size: 9px; }
+      .guide-row { gap: 5px; }
+      .guide-step { gap: 5px; font-size: 9px; }
+      .guide-number { width: 18px; height: 18px; }
+    }
+    @media (max-width: 480px) {
+      .brand-ar { font-size: 13px; }
+      .brand-en { font-size: 7px; }
+      .brand-seal { width: 31px; height: 31px; }
+      .stat { padding-right: 4px; padding-left: 4px; }
+      .stat-label { font-size: 7px; }
+      .stat-value { font-size: 11px; }
+      .ui-button.action-primary { min-width: 106px; }
+      .ui-button { padding: 0 6px; font-size: 9px; }
+      .ui-button.icon-only { width: 31px; }
+      .modal-panel { padding: 22px 15px 17px; border-radius: 12px; }
+      .modal-intro { margin: 9px auto 13px; font-size: 11px; }
+      .difficulty-grid { grid-template-columns: 1fr; gap: 6px; }
+      .difficulty-option { min-height: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; padding: 9px 11px; }
+      .difficulty-name { font-size: 14px; }
+      .difficulty-vibe { margin-top: 2px; font-size: 8px; }
+      .difficulty-meta { grid-row: 1 / span 2; grid-column: 2; gap: 3px; text-align: left; font-size: 8px; }
+      .difficulty-option.selected::after { top: 7px; left: 7px; width: 6px; height: 6px; }
+      .guide-row { grid-template-columns: repeat(2, 1fr); gap: 8px 12px; margin: 11px 0 13px; padding: 10px 0; }
+      .guide-step { font-size: 9px; }
+      .modal-primary { min-height: 40px; min-width: 170px; padding: 0 14px; }
+      .modal-secondary { min-height: 40px; padding: 0 13px; }
+      .result-stats { gap: 18px; }
+    }
+    @media (max-width: 600px) {
+      .build-dock { flex-basis: auto; padding: 4px 6px 6px; }
+      .tower-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; overflow: visible; padding: 0; }
+      .tower-button { flex: none; min-width: 0; max-width: none; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; text-align: center; }
+      .tower-icon { width: 23px; height: 23px; border-radius: 6px; }
+      .tower-icon svg { width: 17px; height: 17px; }
+      .tower-name { width: 100%; font-size: 8px; line-height: 1.1; white-space: normal; text-align: center; }
+      .tower-price { margin-top: 1px; font-size: 8px; }
+      .dock-hint { display: none; }
+      .dock-title { font-size: 9px; }
+      .minimap-shell { width: 118px; }
+      #miniMap { height: 66px; }
+      .camera-controls { top: 190px; }
+      .power-button { height: 40px; }
+      .power-name { font-size: 7px; }
+    }
+    @media (max-height: 650px) and (min-width: 1021px) {
+      .topbar { flex-basis: 65px; }
+      .build-dock { flex-basis: 112px; }
+      .tower-button { height: 77px; }
+      .power-button { height: 36px; }
+      .power-rail { max-height: calc(100% - 18px); top: 9px; }
+      .minimap-shell { top: 9px; }
+      .camera-controls { top: 153px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand" aria-label="حراس الآثار">
+        <div class="brand-seal" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M6 24c8-10 18-12 36-4-7 10-18 13-36 4Z" stroke="#e6bf67" stroke-width="2"/>
+            <path d="M13 23c6-5 13-6 22-3-5 5-13 7-22 3Z" fill="#66bdae" stroke="#e8d29a" stroke-width="1.5"/>
+            <circle cx="25" cy="22" r="3.2" fill="#f3deb1"/><path d="M20 30h12m-9 4h7M23 34v6m4-6v6" stroke="#deb865" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="m10 11 5 3m23-2-5 4" stroke="#d6b363" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-ar">حراس الآثار</span>
+          <span class="brand-en">GUARDIANS OF ANTIQUITIES</span>
+        </div>
+      </div>
+      <div class="hud-stats" aria-live="polite">
+        <div class="stat">
+          <span class="stat-icon" style="color:#edbd58" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 20.2 12 12 21.2 3.8 12 12 2.8Z" fill="#bf8737" stroke="#f4d77e" stroke-width="1.5"/><path d="m12 6 4.8 6-4.8 6-4.8-6L12 6Z" fill="#efd17a"/></svg>
+          </span>
+          <span class="stat-copy"><span class="stat-label">ذهب الحراسة</span><b class="stat-value" id="goldValue">—</b></span>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" style="color:#df7559" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="m12 2 8.5 3v6.1c0 5.1-3.3 8.4-8.5 10.9-5.2-2.5-8.5-5.8-8.5-10.9V5L12 2Z" fill="#9a4b3c" stroke="#e6a36f" stroke-width="1.5"/><path d="M12 6v11m-4-5h8" stroke="#ffdbab" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <span class="stat-copy health-wrap"><span class="stat-label">بوابة الكرنك</span><span class="health-line"><b class="stat-value" id="lifeValue">—</b><span class="life-meter"><i id="lifeFill"></i></span></span></span>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" style="color:#70c5b2" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#8bd7c0" stroke-width="1.7"/><path d="M12 6v6l4 2m-10 6h12" stroke="#dec37e" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <span class="stat-copy"><span class="stat-label">الموجة</span><b class="stat-value" id="waveValue">— / ١٢</b></span>
+        </div>
+      </div>
+      <nav class="header-actions" aria-label="أدوات اللعب">
+        <button id="startWaveButton" class="ui-button action-primary launch-flare" type="button" disabled aria-label="إطلاق الموجة">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 3.7 10 6.3-10 6.3V3.7Z" fill="currentColor"/></svg>
+          <span id="startWaveLabel">إطلاق الموجة</span>
+        </button>
+        <button id="pauseButton" class="ui-button" type="button" disabled aria-label="إيقاف مؤقت"><span id="pauseGlyph" aria-hidden="true">Ⅱ</span><span id="pauseLabel">إيقاف</span></button>
+        <button id="speedButton" class="ui-button" type="button" disabled aria-label="تغيير سرعة اللعب">١×</button>
+        <button id="muteButton" class="ui-button icon-only" type="button" aria-label="كتم الصوت" title="الصوت والموسيقى">
+          <svg id="soundGlyph" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9c1.7 1.7 1.7 4.3 0 6m2.5-8.5c3.1 3.1 3.1 7.9 0 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <button id="helpButton" class="ui-button icon-only" type="button" aria-label="شرح طريقة اللعب" title="طريقة اللعب">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.9 1.4-1.9 3m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main class="arena" id="arena" aria-label="ساحة الدفاع عن الآثار">
+      <canvas id="gameCanvas" tabindex="0" aria-label="خريطة اللعبة. اسحب للتحريك، واختر برجاً ثم اضغط للبناء."></canvas>
+      <aside class="power-rail" aria-label="قدرات حراس الآثار">
+        <div class="rail-title"><span>قدرات حراس الآثار</span><small>استخدام وتبريد</small></div>
+        <div id="powerList" class="power-list"></div>
+      </aside>
+      <section class="minimap-shell" aria-label="الخريطة المصغرة">
+        <div class="minimap-head"><span>خريطة العالم</span><span>اضغط للانتقال</span></div>
+        <canvas id="miniMap" role="button" tabindex="0" aria-label="الخريطة المصغرة، اضغط لتغيير موقع الكاميرا"></canvas>
+      </section>
+      <div class="camera-controls" aria-label="تحريك وتقريب الخريطة">
+        <button id="zoomInButton" type="button" aria-label="تقريب" title="تقريب"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4M8.5 5.5v6m-3-3h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button id="zoomOutButton" type="button" aria-label="إبعاد" title="إبعاد"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4m-11.5-8h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button id="homeCameraButton" type="button" aria-label="إعادة الكاميرا للوسط" title="إعادة الكاميرا للوسط"><svg viewBox="0 0 20 20" fill="none"><path d="m3 8 7-5 7 5v8a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1V8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="8" r="1" fill="currentColor"/></svg></button>
+      </div>
+      <section id="selectionPanel" class="selection-panel" hidden aria-live="polite">
+        <div class="selection-head">
+          <div class="selection-badge" id="selectionBadge"></div>
+          <div><div class="selection-title" id="selectionTitle"></div><div class="selection-subtitle" id="selectionSubtitle"></div></div>
+        </div>
+        <div class="selection-stats"><span>المدى <b id="selectionRange"></b></span><span>الضرر <b id="selectionDamage"></b></span><span>المستوى <b id="selectionLevel"></b></span></div>
+        <div class="selection-buttons"><button id="upgradeButton" type="button">ترقية</button><button id="sellButton" class="sell" type="button">هدم وبيع</button></div>
+      </section>
+      <div id="canvasHint" class="canvas-hint"><strong>اسحب</strong> لتحريك الكاميرا · عجلة الفأرة للتقريب · اختر برجاً ثم اضغط على الرمل للبناء</div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="pauseCurtain" class="pause-curtain" hidden>اللعبة متوقفة</div>
+    </main>
+
+    <footer class="build-dock" aria-label="ترسانة الأبراج">
+      <div class="dock-head"><span class="dock-title">ترسانة الحراس <span style="color:#718276;font-weight:400">· ١٠ أبراج</span></span><span class="dock-hint" id="buildStatus">اختر سلاحاً، ثم ضع قاعدته خارج الطريق</span></div>
+      <div id="towerList" class="tower-list"></div>
+    </footer>
+  </div>
+
+  <div id="modalLayer" class="screen-overlay">
+    <section id="introDialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+      <div class="modal-kicker">حملة الدفاع عن وادي النيل</div>
+      <h1 id="introTitle" class="modal-title">حراس الآثار</h1>
+      <div class="modal-english">GUARDIANS OF ANTIQUITIES</div>
+      <p class="modal-intro">قوافل الغزاة تقترب من بوابة الكرنك. شَيّد أبراج الحراسة، ووازن ذهبك، واصمد أمام اثنتي عشرة موجة لتحمي إرث مصر.</p>
+      <div class="difficulty-grid" role="group" aria-label="اختيار مستوى الصعوبة">
+        <button class="difficulty-option" type="button" data-difficulty="easy" aria-pressed="false">
+          <span><b class="difficulty-name">سهل</b><small class="difficulty-vibe">نسيم النيل · مساحة للتعلّم</small></span>
+          <span class="difficulty-meta"><span>ذهب البداية <b>١٬٠٥٠</b></span><span>قوة الأعداء <b>أقل</b></span><span>مكافأة الموجة <b>عادية</b></span></span>
+        </button>
+        <button class="difficulty-option" type="button" data-difficulty="normal" aria-pressed="false">
+          <span><b class="difficulty-name">متوسط</b><small class="difficulty-vibe">حراسة متوازنة · الخيار الموصى به</small></span>
+          <span class="difficulty-meta"><span>ذهب البداية <b>٧٨٠</b></span><span>قوة الأعداء <b>متوازنة</b></span><span>مكافأة الموجة <b>أعلى</b></span></span>
+        </button>
+        <button class="difficulty-option" type="button" data-difficulty="hard" aria-pressed="false">
+          <span><b class="difficulty-name">صعب</b><small class="difficulty-vibe">زحف كثيف · للحرّاس الخبراء</small></span>
+          <span class="difficulty-meta"><span>ذهب البداية <b>٦٢٠</b></span><span>قوة الأعداء <b>مرتفعة</b></span><span>مكافأة الموجة <b>الأكبر</b></span></span>
+        </button>
+      </div>
+      <div class="guide-row" aria-label="شرح سريع">
+        <div class="guide-step"><span class="guide-number">١</span><span>اشترِ برجاً من الترسانة السفلية وابنه بجانب الطريق.</span></div>
+        <div class="guide-step"><span class="guide-number">٢</span><span>اضغط إطلاق الموجة، واجمع الذهب من إسقاط الأعداء.</span></div>
+        <div class="guide-step"><span class="guide-number">٣</span><span>حدّد برجاً لترقيته أو هدمه واسترداد جزء من ثمنه.</span></div>
+        <div class="guide-step"><span class="guide-number">٤</span><span>اسحب الخريطة وقرّبها، واستخدم قدراتك عند اشتداد الخطر.</span></div>
+      </div>
+      <div class="modal-actions"><button id="startCampaignButton" class="modal-primary" type="button" disabled>اختر الصعوبة للبدء</button></div>
+    </section>
+
+    <section id="helpDialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+      <button class="modal-close" type="button" data-close-modal aria-label="إغلاق"><svg viewBox="0 0 20 20" fill="none"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <div class="modal-kicker">دليل الحارس</div><h2 id="helpTitle" class="modal-title" style="font-size:30px">كيف تحمي البوابة؟</h2>
+      <div class="help-list">
+        <div class="help-line"><i>١</i><span>اختر واحداً من الأبراج العشرة في الشريط السفلي، ثم اضغط موضعاً صالحاً على الرمل. لا يمكن البناء فوق الطريق أو الماء أو برج آخر.</span></div>
+        <div class="help-line"><i>٢</i><span>أطلق الموجة عندما تكون مستعداً. الأبراج تهاجم تلقائياً، وكل عدو يسقط يمنحك ذهباً. مكافأة إضافية تنتظرك بعد تنظيف الموجة.</span></div>
+        <div class="help-line"><i>٣</i><span>اضغط برجاً قائماً لعرض مداه وضرره؛ طوّره حتى المستوى الثالث أو بِعه لاسترداد ٦٥٪ من استثماره.</span></div>
+        <div class="help-line"><i>٤</i><span>اسحب الخريطة لتحريك الكاميرا، استخدم عجلة الفأرة أو زري التقريب، واضغط الخريطة المصغرة للانتقال. على الهاتف اسحب أو استخدم إصبعين للتقريب.</span></div>
+        <div class="help-line"><i>٥</i><span>القدرات العشر في الجانب الأيسر قوية لكنها تدخل فترة تبريد بعد الاستخدام. أوقف اللعب مؤقتاً أو بدّل السرعة وقتما تشاء.</span></div>
+      </div>
+      <div class="modal-actions"><button class="modal-primary" type="button" data-close-modal>إلى ساحة المعركة</button></div>
+    </section>
+
+    <section id="resultDialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+      <div class="result-mark" id="resultMark" aria-hidden="true"></div>
+      <div class="modal-kicker" id="resultKicker">حملة وادي النيل</div>
+      <h2 id="resultTitle" class="modal-title">انتصار الحراس</h2>
+      <p id="resultCopy" class="result-copy"></p>
+      <div class="result-stats">
+        <div class="result-stat"><b id="resultWaves">٠</b><span>موجة صامدة</span></div>
+        <div class="result-stat"><b id="resultKills">٠</b><span>عدو مهزوم</span></div>
+        <div class="result-stat"><b id="resultGold">٠</b><span>ذهب متبقٍ</span></div>
+      </div>
+      <div class="modal-actions"><button id="replayButton" class="modal-primary" type="button">إعادة الحملة</button><button id="changeDifficultyButton" class="modal-secondary" type="button">اختيار صعوبة</button></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const MAP_W = 2600;
+      const MAP_H = 1800;
+      const MAX_WAVES = 12;
+      const TAU = Math.PI * 2;
+      const nf = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
+      const fmt = value => nf.format(Math.max(0, Math.floor(value || 0)));
+      const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+      const randRange = (min, max) => min + Math.random() * (max - min);
+
+      const towerDefs = [
+        { key: 'cannon', name: 'مدفع الوادي', short: 'مدفع الوادي', cost: 120, range: 188, damage: 31, rate: .92, mode: 'shell', speed: 510, color: '#e8aa45', desc: 'قذائف حجرية متوازنة، موثوقة ضد الحشود.' },
+        { key: 'laser', name: 'شعاع حورس', short: 'شعاع حورس', cost: 175, range: 232, damage: 15, rate: .42, mode: 'beam', color: '#64d7d1', desc: 'شعاع أزرق خاطف يثقب الهدف مباشرة.' },
+        { key: 'missile', name: 'صواريخ رع', short: 'صواريخ رع', cost: 230, range: 285, damage: 68, rate: 2.25, mode: 'missile', speed: 330, aoe: 73, color: '#ed684f', desc: 'صاروخ ناري ينفجر وسط الأعداء.' },
+        { key: 'frost', name: 'جليد الجعران', short: 'جليد الجعران', cost: 155, range: 183, damage: 18, rate: 1.05, mode: 'frost', speed: 575, slow: 1.65, color: '#71d8e6', desc: 'بلورة نيلية تبطئ المهاجم وتجرحه.' },
+        { key: 'lightning', name: 'برق آمون', short: 'برق آمون', cost: 245, range: 216, damage: 38, rate: 1.48, mode: 'chain', color: '#aa84f4', desc: 'صاعقة بنفسجية تقفز بين ثلاثة أعداء.' },
+        { key: 'venom', name: 'سم الكوبرا', short: 'سم الكوبرا', cost: 145, range: 178, damage: 9, rate: .74, mode: 'poison', speed: 470, color: '#72c96b', desc: 'سم أخضر يتلف الهدف تدريجياً.' },
+        { key: 'sniper', name: 'عين الصقر', short: 'عين الصقر', cost: 205, range: 392, damage: 104, rate: 2.7, mode: 'sniper', speed: 1180, color: '#db6d9d', desc: 'قنّاص بعيد المدى يفتك بالأهداف الثقيلة.' },
+        { key: 'mortar', name: 'هاون الكثبان', short: 'هاون الكثبان', cost: 260, range: 272, damage: 83, rate: 2.5, mode: 'mortar', speed: 340, aoe: 92, color: '#c48757', desc: 'قذيفة مقوّسة وانفجار واسع.' },
+        { key: 'solar', name: 'مرآة الشمس', short: 'مرآة الشمس', cost: 285, range: 254, damage: 34, rate: .61, mode: 'solar', color: '#f0d06d', desc: 'تركيز شمسي ذهبي يحرق الهدف بسرعة.' },
+        { key: 'trap', name: 'فخ اللوتس', short: 'فخ اللوتس', cost: 95, range: 120, damage: 76, rate: 7.2, mode: 'trap', aoe: 74, color: '#54c7a4', desc: 'رون أخضر ينفجر عند اقتراب الأعداء.' }
+      ];
+
+      const powerDefs = [
+        { key: 'airstrike', name: 'قصف جوي', icon: 'missile', color: '#ee805b', cooldown: 31 },
+        { key: 'sandstorm', name: 'عاصفة رملية', icon: 'wind', color: '#d5a956', cooldown: 37 },
+        { key: 'freezeAll', name: 'تجميد شامل', icon: 'frost', color: '#7bd8e7', cooldown: 34 },
+        { key: 'nuke', name: 'قنبلة نووية', icon: 'sun', color: '#ef6948', cooldown: 52 },
+        { key: 'heal', name: 'شفاء البوابة', icon: 'cross', color: '#72d58c', cooldown: 43 },
+        { key: 'goldRush', name: 'مضاعفة الذهب', icon: 'coin', color: '#edc45f', cooldown: 48 },
+        { key: 'massLightning', name: 'برق جماعي', icon: 'bolt', color: '#aa8afa', cooldown: 39 },
+        { key: 'slowTime', name: 'إبطاء الزمن', icon: 'hourglass', color: '#8b9de2', cooldown: 42 },
+        { key: 'shield', name: 'درع البوابة', icon: 'shield', color: '#63c4d5', cooldown: 49 },
+        { key: 'guardian', name: 'حارس عملاق', icon: 'guardian', color: '#d8ad68', cooldown: 56 }
+      ];
+
+      const difficulties = {
+        easy: { label: 'سهل', gold: 1050, lives: 28, hp: .72, count: .82, speed: .9, reward: 1.0 },
+        normal: { label: 'متوسط', gold: 780, lives: 20, hp: 1, count: 1, speed: 1, reward: 1.25 },
+        hard: { label: 'صعب', gold: 620, lives: 15, hp: 1.38, count: 1.27, speed: 1.12, reward: 1.72 }
+      };
+
+      const enemyDefs = {
+        runner: { name: 'عدّاء الرمال', hp: 67, speed: 126, reward: 19, radius: 14, color: '#ef7650', armor: '#8e4339' },
+        scarab: { name: 'جعران الصخر', hp: 156, speed: 61, reward: 27, radius: 19, color: '#48bfc0', armor: '#216b70' },
+        raider: { name: 'غزاة الوادي', hp: 103, speed: 83, reward: 23, radius: 16, color: '#daa84c', armor: '#82542f' },
+        brute: { name: 'حارس متمرد', hp: 325, speed: 42, reward: 46, radius: 24, color: '#9569bd', armor: '#463b68' },
+        wraith: { name: 'طيف المعبد', hp: 128, speed: 100, reward: 34, radius: 17, color: '#70aaec', armor: '#405c9a' }
+      };
+
+      const iconShapes = {
+        cannon: '<path d="M6 14h7l2-3h5v4h-5l-2 2H6z"/><path d="M7 17v2m3-2v2"/>',
+        laser: '<path d="M12 3 15 9l6 3-6 3-3 6-3-6-6-3 6-3 3-6Z"/><circle cx="12" cy="12" r="2"/>',
+        missile: '<path d="M5 16 7 8l8-4 4 4-4 8-8 2 2-5-4 3Z"/><path d="m11 10 3 3M6 17l-2 3"/>',
+        frost: '<path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 2 3-2m-6 16 3-2 3 2"/>',
+        lightning: '<path d="m13 2-9 12h7l-1 8 10-13h-7V2Z"/>',
+        venom: '<path d="M7 19c0-4 10-4 10-9 0-3-2-5-5-5S7 7 7 10m5-2h.01M5 19h14"/>',
+        sniper: '<circle cx="11" cy="11" r="6"/><path d="M11 1v5m0 10v7M1 11h5m10 0h7m-6-4 4-4"/>',
+        mortar: '<path d="M5 18h14l-2-7H7l-2 7Zm4-7 2-7h4l2 7"/><path d="M9 18v2m6-2v2"/>',
+        solar: '<circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4.2 4.2l2.8 2.8m10 10 2.8 2.8m0-15.6L17 7m-10 10-2.8 2.8"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4.2 4.2l2.8 2.8m10 10 2.8 2.8m0-15.6L17 7m-10 10-2.8 2.8"/>',
+        trap: '<path d="M12 3 14 8l5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2 2-5Z"/><circle cx="12" cy="13" r="2"/>',
+        wind: '<path d="M3 7h10a2 2 0 1 0-2-2M2 12h15a2 2 0 1 1-2 2M4 17h7a2 2 0 1 1-2 2"/>',
+        cross: '<path d="M10 3h4v6h6v4h-6v8h-4v-8H4V9h6V3Z"/>',
+        coin: '<circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.6-.8-1.5-1.2-2.8-1.2-1.6 0-2.7.8-2.7 2s1.1 1.8 2.7 2.1 2.8.8 2.8 2.2-1.2 2.3-3 2.3c-1.4 0-2.5-.5-3.3-1.4M12 5v14"/>',
+        bolt: '<path d="m13 2-9 12h7l-1 8 10-13h-7V2Z"/>',
+        hourglass: '<path d="M6 3h12M6 21h12M7 4c0 4 5 5 5 8s-5 4-5 8m10-16c0 4-5 5-5 8s5 4 5 8"/>',
+        shield: '<path d="m12 2 8 3v6c0 5-3.2 8.4-8 11-4.8-2.6-8-6-8-11V5l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/>',
+        guardian: '<path d="M5 20v-8l3-4 4-2 4 2 3 4v8H5Z"/><path d="m8 8-2-4 5 2m5 2 2-4-5 2M9 13h.01m6 0h.01M9 17h6"/>'
+      };
+
+      const iconSvg = (key, color = 'currentColor', size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconShapes[key] || iconShapes.sun}</svg>`;
+
+      const pathControls = [
+        { x: -70, y: 1430 }, { x: 235, y: 1430 }, { x: 424, y: 1305 }, { x: 520, y: 1085 },
+        { x: 735, y: 1015 }, { x: 925, y: 1140 }, { x: 1110, y: 1088 }, { x: 1230, y: 918 },
+        { x: 1200, y: 720 }, { x: 1360, y: 620 }, { x: 1568, y: 670 }, { x: 1712, y: 830 },
+        { x: 1840, y: 970 }, { x: 2050, y: 960 }, { x: 2200, y: 828 }, { x: 2310, y: 660 },
+        { x: 2490, y: 660 }, { x: 2528, y: 765 }
+      ];
+
+      const pathPoints = [];
+      for (let i = 0; i < pathControls.length - 1; i++) {
+        const p0 = pathControls[Math.max(0, i - 1)];
+        const p1 = pathControls[i];
+        const p2 = pathControls[i + 1];
+        const p3 = pathControls[Math.min(pathControls.length - 1, i + 2)];
+        for (let j = 0; j < 12; j++) {
+          const t = j / 12;
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const x = .5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+          const y = .5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+          pathPoints.push({ x, y });
+        }
+      }
+      pathPoints.push({ ...pathControls[pathControls.length - 1] });
+      let pathLength = 0;
+      pathPoints[0].d = 0;
+      for (let i = 1; i < pathPoints.length; i++) {
+        pathLength += dist(pathPoints[i - 1].x, pathPoints[i - 1].y, pathPoints[i].x, pathPoints[i].y);
+        pathPoints[i].d = pathLength;
+      }
+
+      function pointAtPathDistance(distance) {
+        const d = clamp(distance, 0, pathLength);
+        let low = 0;
+        let high = pathPoints.length - 1;
+        while (low < high - 1) {
+          const mid = (low + high) >> 1;
+          if (pathPoints[mid].d < d) low = mid;
+          else high = mid;
+        }
+        const a = pathPoints[low];
+        const b = pathPoints[Math.min(pathPoints.length - 1, low + 1)];
+        const t = b.d === a.d ? 0 : (d - a.d) / (b.d - a.d);
+        return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), angle: Math.atan2(b.y - a.y, b.x - a.x) };
+      }
+
+      function seededRandom(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function polygon(ctx, points, fill, stroke = null, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+      }
+
+      function drawRock(ctx, x, y, size, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(randRange(-.7, .7));
+        ctx.fillStyle = 'rgba(50, 36, 24, .21)';
+        ctx.beginPath(); ctx.ellipse(3, size * .45, size * 1.05, size * .52, 0, 0, TAU); ctx.fill();
+        polygon(ctx, [[-size, 0], [-size * .62, -size * .65], [size * .1, -size * .78], [size, -.12 * size], [size * .57, size * .48], [-size * .42, size * .62]], color, 'rgba(65, 48, 32, .44)', 1.4);
+        ctx.beginPath(); ctx.moveTo(-size * .48, -size * .42); ctx.lineTo(size * .05, -size * .68); ctx.lineTo(size * .24, -.12 * size); ctx.strokeStyle = 'rgba(243, 207, 150, .24)'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawDune(ctx, x, y, width, height, flip) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (flip) ctx.scale(1, -1);
+        const grad = ctx.createLinearGradient(0, -height, width, height);
+        grad.addColorStop(0, 'rgba(246, 208, 141, .18)');
+        grad.addColorStop(.45, 'rgba(195, 150, 88, .035)');
+        grad.addColorStop(1, 'rgba(70, 54, 39, .16)');
+        ctx.beginPath();
+        ctx.moveTo(-width * .55, height * .42);
+        ctx.bezierCurveTo(-width * .28, -height * .62, width * .23, -height * .73, width * .6, height * .27);
+        ctx.bezierCurveTo(width * .21, height * .06, -width * .1, height * .18, -width * .55, height * .42);
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-width * .51, height * .31); ctx.bezierCurveTo(-width * .2, -height * .48, width * .16, -height * .52, width * .5, height * .16);
+        ctx.strokeStyle = 'rgba(248, 221, 166, .22)'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPyramid(ctx, x, y, scale, turn = 0) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(scale, scale);
+        ctx.shadowColor = 'rgba(42, 31, 21, .38)'; ctx.shadowBlur = 26; ctx.shadowOffsetX = 17; ctx.shadowOffsetY = 18;
+        polygon(ctx, [[-124, 90], [0, -122], [130, 88]], '#8d7047');
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+        polygon(ctx, [[-124, 90], [0, -122], [4, 93]], '#c2a071', '#8b704e', 2);
+        polygon(ctx, [[4, 93], [0, -122], [130, 88]], '#80633e', '#705437', 2);
+        polygon(ctx, [[-124, 90], [4, 93], [130, 88], [120, 101], [-114, 105]], '#665039', '#b69461', 2);
+        ctx.strokeStyle = 'rgba(73, 53, 34, .45)'; ctx.lineWidth = 1;
+        for (let row = 0; row < 7; row++) {
+          const yy = -73 + row * 23;
+          const half = 31 + row * 12;
+          ctx.beginPath(); ctx.moveTo(-half, yy); ctx.lineTo(half, yy); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(238, 211, 163, .24)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-99, 66); ctx.lineTo(-1, -101); ctx.lineTo(-2, 68); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPalm(ctx, x, y, scale, angle) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.rotate(angle);
+        ctx.fillStyle = 'rgba(28, 42, 28, .26)'; ctx.beginPath(); ctx.ellipse(12, 16, 37, 22, -.2, 0, TAU); ctx.fill();
+        const trunk = ctx.createLinearGradient(-7, 0, 7, 8); trunk.addColorStop(0, '#59452c'); trunk.addColorStop(.5, '#a07c45'); trunk.addColorStop(1, '#4f3e28');
+        ctx.fillStyle = trunk; ctx.beginPath(); ctx.ellipse(0, 0, 7, 9, .1, 0, TAU); ctx.fill();
+        for (let i = 0; i < 9; i++) {
+          const a = (TAU * i / 9) + .16;
+          ctx.save(); ctx.rotate(a);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(18, -6, 42, 0); ctx.quadraticCurveTo(21, 4, 0, 1);
+          ctx.fillStyle = i % 3 === 0 ? '#397755' : (i % 2 ? '#548a50' : '#27664c'); ctx.fill();
+          ctx.strokeStyle = 'rgba(181, 203, 114, .4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(38, 0); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fillStyle = '#d5ad5a'; ctx.fill();
+        ctx.restore();
+      }
+
+      function drawObelisk(ctx, x, y, scale, color = '#92734a') {
+        ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(37, 29, 21, .32)'; ctx.beginPath(); ctx.ellipse(7, 12, 20, 12, -.25, 0, TAU); ctx.fill();
+        polygon(ctx, [[-12, 10], [-8, -18], [0, -34], [8, -18], [12, 10], [0, 16]], color, '#6c5335', 1.4);
+        polygon(ctx, [[-7, 8], [-4, -17], [0, -30], [2, 10]], '#c7a56d');
+        ctx.strokeStyle = 'rgba(236, 207, 145, .62)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(4, -10); ctx.moveTo(-6, -2); ctx.lineTo(4, -2); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTemple(ctx, x, y) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(49, 36, 24, .3)'; ctx.beginPath(); ctx.ellipse(10, 23, 180, 104, -.08, 0, TAU); ctx.fill();
+        polygon(ctx, [[-174, -76], [126, -76], [165, -32], [155, 90], [-163, 90]], '#8b704c', '#594733', 4);
+        polygon(ctx, [[-150, -62], [112, -62], [143, -28], [135, 68], [-144, 68]], '#bd9d67', '#715b3d', 2);
+        polygon(ctx, [[-116, -43], [78, -43], [102, -12], [92, 42], [-112, 42]], '#6e5b42', '#ddbd81', 2);
+        polygon(ctx, [[-154, -69], [119, -69], [142, -46], [-137, -46]], '#d0ae75', '#735d3e', 2);
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 7; col++) {
+            const xx = -128 + col * 42 + (row % 2) * 8;
+            const yy = -28 + row * 37;
+            if (xx > -102 && xx < 92 && yy > -35 && yy < 29) continue;
+            ctx.fillStyle = (row + col) % 3 ? '#a7895b' : '#d0ae74';
+            ctx.fillRect(xx, yy, 24, 15);
+            ctx.strokeStyle = 'rgba(78, 58, 38, .48)'; ctx.lineWidth = 1; ctx.strokeRect(xx, yy, 24, 15);
+          }
+        }
+        for (let i = 0; i < 7; i++) {
+          const xx = -111 + i * 37;
+          ctx.fillStyle = 'rgba(55, 44, 31, .38)'; ctx.beginPath(); ctx.ellipse(xx + 4, 47, 12, 6, 0, 0, TAU); ctx.fill();
+          const col = ctx.createLinearGradient(xx - 7, 0, xx + 8, 0); col.addColorStop(0, '#776245'); col.addColorStop(.5, '#ddbd7e'); col.addColorStop(1, '#6c573a');
+          ctx.fillStyle = col; ctx.fillRect(xx - 7, -28, 15, 73);
+          ctx.fillStyle = '#d8b878'; ctx.fillRect(xx - 10, -33, 21, 8);
+          ctx.fillStyle = '#896c45'; ctx.fillRect(xx - 10, 38, 21, 7);
+          ctx.strokeStyle = 'rgba(71, 55, 36, .36)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xx - 2, -21); ctx.lineTo(xx - 2, 34); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(222, 193, 139, .55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-137, 76); ctx.lineTo(130, 76); ctx.stroke();
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = '#574b3b'; ctx.fillRect(-118 + i * 55, 89 + (i % 2) * 8, 28, 17);
+        }
+        ctx.restore();
+      }
+
+      function drawOasis(ctx, x, y) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(40, 50, 29, .32)'; ctx.beginPath(); ctx.ellipse(8, 13, 220, 152, -.1, 0, TAU); ctx.fill();
+        const marsh = ctx.createRadialGradient(-25, -25, 20, 0, 0, 205);
+        marsh.addColorStop(0, 'rgba(83, 127, 69, .97)'); marsh.addColorStop(.58, 'rgba(83, 124, 64, .89)'); marsh.addColorStop(1, 'rgba(131, 142, 72, .38)');
+        ctx.fillStyle = marsh; ctx.beginPath(); ctx.ellipse(0, 0, 210, 142, -.08, 0, TAU); ctx.fill();
+        for (let i = 0; i < 37; i++) {
+          const a = i * 2.399;
+          const rx = 130 + (i % 6) * 8;
+          const ry = 73 + (i % 5) * 5;
+          const px = Math.cos(a) * rx; const py = Math.sin(a) * ry;
+          ctx.fillStyle = i % 4 === 0 ? '#345f42' : (i % 2 ? '#689158' : '#748e4e');
+          ctx.beginPath(); ctx.ellipse(px, py, 8 + i % 4, 4 + i % 3, a, 0, TAU); ctx.fill();
+        }
+        const water = ctx.createRadialGradient(-38, -28, 9, 0, 0, 148);
+        water.addColorStop(0, '#75c6bb'); water.addColorStop(.48, '#348e91'); water.addColorStop(1, '#1d5869');
+        ctx.fillStyle = water; ctx.beginPath(); ctx.ellipse(-8, -8, 142, 87, -.1, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(168, 228, 206, .48)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(-8, -8, 142, 87, -.1, .3, 2.25); ctx.stroke();
+        ctx.strokeStyle = 'rgba(195, 236, 213, .34)'; ctx.lineWidth = 2;
+        for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.ellipse(-24 + (i % 3) * 32, -13 + i * 9, 22 + (i % 4) * 8, 4 + i % 3, -.14, .2, 2.4); ctx.stroke(); }
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.7; const px = Math.cos(a) * (145 + i * 4); const py = Math.sin(a) * (91 + i * 2);
+          drawPalm(ctx, px, py, .62 + (i % 3) * .09, a);
+        }
+        ctx.restore();
+      }
+
+      function traceRoute(ctx) {
+        ctx.beginPath(); ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+        for (let i = 1; i < pathPoints.length; i++) ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+      }
+
+      function drawRoute(ctx) {
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; traceRoute(ctx);
+        ctx.strokeStyle = 'rgba(49, 36, 25, .34)'; ctx.lineWidth = 166; ctx.shadowColor = 'rgba(39, 30, 20, .5)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 10; ctx.stroke();
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        traceRoute(ctx); ctx.strokeStyle = '#755a3e'; ctx.lineWidth = 148; ctx.stroke();
+        traceRoute(ctx); ctx.strokeStyle = '#9a7950'; ctx.lineWidth = 131; ctx.stroke();
+        traceRoute(ctx); ctx.strokeStyle = '#b09163'; ctx.lineWidth = 93; ctx.stroke();
+        traceRoute(ctx); ctx.strokeStyle = 'rgba(223, 195, 142, .28)'; ctx.lineWidth = 4; ctx.setLineDash([12, 19]); ctx.stroke(); ctx.setLineDash([]);
+        traceRoute(ctx); ctx.strokeStyle = 'rgba(68, 50, 34, .31)'; ctx.lineWidth = 2; ctx.setLineDash([3, 15]); ctx.stroke(); ctx.setLineDash([]);
+        let markAt = 46;
+        while (markAt < pathLength - 55) {
+          const p = pointAtPathDistance(markAt);
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+          ctx.fillStyle = 'rgba(91, 67, 42, .35)';
+          ctx.beginPath(); ctx.ellipse(-28, -28, 7, 3, -.2, 0, TAU); ctx.ellipse(19, 30, 5, 2.5, .3, 0, TAU); ctx.fill();
+          if (Math.round(markAt) % 340 < 50) {
+            ctx.strokeStyle = 'rgba(74, 58, 39, .46)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-24, 17); ctx.lineTo(26, 19); ctx.moveTo(-16, 23); ctx.lineTo(31, 26); ctx.stroke();
+          }
+          ctx.restore(); markAt += 82;
+        }
+        ctx.restore();
+      }
+
+      function drawGate(ctx) {
+        const p = pathPoints[pathPoints.length - 1];
+        ctx.save(); ctx.translate(p.x - 25, p.y - 5);
+        ctx.fillStyle = 'rgba(42, 30, 19, .35)'; ctx.beginPath(); ctx.ellipse(5, 40, 95, 45, 0, 0, TAU); ctx.fill();
+        polygon(ctx, [[-92, 30], [-80, -52], [-54, -64], [-38, 19], [38, 19], [54, -64], [80, -52], [92, 30]], '#927448', '#604a31', 4);
+        polygon(ctx, [[-64, 15], [-54, -41], [-42, -42], [-31, 21], [31, 21], [42, -42], [54, -41], [64, 15]], '#c2a16d', '#705837', 2);
+        polygon(ctx, [[-29, 20], [-25, -17], [25, -17], [29, 20]], '#233b32', '#e4bc68', 3);
+        ctx.fillStyle = '#d8ac54'; ctx.beginPath(); ctx.arc(0, -4, 13, Math.PI, 0); ctx.lineTo(13, 20); ctx.lineTo(-13, 20); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#132a24'; ctx.beginPath(); ctx.arc(0, -1, 7, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(248, 209, 126, .85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-77, -40); ctx.lineTo(-55, -49); ctx.moveTo(77, -40); ctx.lineTo(55, -49); ctx.stroke();
+        ctx.restore();
+      }
+
+      let worldBackground = null;
+      function createWorldBackground() {
+        const bg = document.createElement('canvas');
+        bg.width = MAP_W >> 1; bg.height = MAP_H >> 1;
+        const bctx = bg.getContext('2d', { alpha: false });
+        const image = bctx.createImageData(bg.width, bg.height);
+        const data = image.data;
+        const rng = seededRandom(458712);
+        for (let y = 0; y < bg.height; y++) {
+          for (let x = 0; x < bg.width; x++) {
+            const i = (y * bg.width + x) * 4;
+            const broad = Math.sin(x * .012 + Math.sin(y * .018) * 1.7) * 8 + Math.cos(y * .021 - x * .004) * 5;
+            const ridge = Math.sin((x + y * .46) * .035) * 3.8;
+            const grain = (rng() - .5) * 20;
+            const stone = Math.max(0, Math.sin(x * .052 + y * .066) * Math.cos(y * .041 - x * .027)) * 6;
+            data[i] = clamp(174 + broad + ridge + grain + stone, 0, 255);
+            data[i + 1] = clamp(132 + broad * .76 + ridge * .68 + grain * .78 + stone * .72, 0, 255);
+            data[i + 2] = clamp(78 + broad * .44 + ridge * .35 + grain * .54 + stone * .28, 0, 255);
+            data[i + 3] = 255;
+          }
+        }
+        bctx.putImageData(image, 0, 0);
+        bctx.save(); bctx.scale(.5, .5);
+        const duneRng = seededRandom(97231);
+        for (let i = 0; i < 54; i++) drawDune(bctx, duneRng() * MAP_W, duneRng() * MAP_H, 170 + duneRng() * 290, 30 + duneRng() * 82, duneRng() > .5);
+        for (let i = 0; i < 780; i++) {
+          const x = duneRng() * MAP_W; const y = duneRng() * MAP_H;
+          const len = 16 + duneRng() * 108;
+          const a = duneRng() * TAU;
+          bctx.save(); bctx.translate(x, y); bctx.rotate(a);
+          bctx.beginPath(); bctx.moveTo(-len * .5, 0); bctx.quadraticCurveTo(0, -2 - duneRng() * 4, len * .5, 0);
+          bctx.strokeStyle = duneRng() > .49 ? 'rgba(244, 215, 164, .25)' : 'rgba(96, 72, 43, .13)'; bctx.lineWidth = .8 + duneRng() * 1.4; bctx.stroke();
+          bctx.restore();
+        }
+        for (let i = 0; i < 1160; i++) {
+          const x = duneRng() * MAP_W; const y = duneRng() * MAP_H;
+          const r = 2 + duneRng() * 9;
+          const palette = ['rgba(100,75,47,.29)', 'rgba(222,185,122,.32)', 'rgba(125,92,56,.2)', 'rgba(232,203,153,.27)'];
+          bctx.fillStyle = palette[Math.floor(duneRng() * palette.length)];
+          bctx.beginPath(); bctx.ellipse(x, y, r * (1 + duneRng() * .7), r * .45, duneRng() * TAU, 0, TAU); bctx.fill();
+        }
+        for (let i = 0; i < 82; i++) {
+          const x = duneRng() * MAP_W; const y = duneRng() * MAP_H;
+          const r = 5 + duneRng() * 19;
+          drawRock(bctx, x, y, r, ['#98784e', '#b59868', '#806743', '#c3a16e'][Math.floor(duneRng() * 4)]);
+        }
+        for (let i = 0; i < 18; i++) {
+          const x = 180 + duneRng() * (MAP_W - 360); const y = 180 + duneRng() * (MAP_H - 360);
+          bctx.fillStyle = 'rgba(45, 66, 43, .14)'; bctx.beginPath(); bctx.ellipse(x, y, 54 + duneRng() * 68, 19 + duneRng() * 34, duneRng() * TAU, 0, TAU); bctx.fill();
+          for (let j = 0; j < 3; j++) {
+            bctx.fillStyle = j === 1 ? '#6d8650' : '#486e4b'; bctx.beginPath(); bctx.ellipse(x + (duneRng() - .5) * 66, y + (duneRng() - .5) * 36, 12 + duneRng() * 13, 5 + duneRng() * 7, duneRng() * TAU, 0, TAU); bctx.fill();
+          }
+        }
+        drawPyramid(bctx, 320, 500, .8, -.15);
+        drawPyramid(bctx, 2235, 1390, 1.13, .15);
+        drawPyramid(bctx, 770, 1600, .46, .34);
+        drawTemple(bctx, 565, 440);
+        drawOasis(bctx, 1995, 346);
+        drawObelisk(bctx, 850, 365, 1.05, '#917249');
+        drawObelisk(bctx, 930, 1490, .9, '#846a45');
+        drawObelisk(bctx, 1510, 1355, .74, '#92764b');
+        drawObelisk(bctx, 2460, 345, .94, '#94794c');
+        for (let i = 0; i < 15; i++) {
+          const x = 385 + i * 25; const y = 619 + Math.sin(i * .68) * 20;
+          if (i % 4 === 0) drawRock(bctx, x, y, 12 + i % 6, '#a78b5c');
+          else {
+            bctx.save(); bctx.translate(x, y); bctx.rotate((i % 3) * .24);
+            bctx.fillStyle = 'rgba(47, 39, 28, .3)'; bctx.fillRect(3, 6, 15, 7);
+            bctx.fillStyle = i % 2 ? '#a5895b' : '#786342'; bctx.fillRect(-8, -8, 17, 16); bctx.strokeStyle = '#4e4535'; bctx.lineWidth = 1; bctx.strokeRect(-8, -8, 17, 16);
+            bctx.fillStyle = 'rgba(221, 189, 126, .45)'; bctx.fillRect(-4, -5, 2, 11); bctx.restore();
+          }
+        }
+        for (let i = 0; i < 36; i++) {
+          const x = 170 + duneRng() * 2250; const y = 160 + duneRng() * 1480;
+          if (dist(x, y, 1995, 346) < 245 || dist(x, y, 565, 440) < 210) continue;
+          if (i % 3 === 0) drawObelisk(bctx, x, y, .25 + duneRng() * .31, '#a3875a');
+          else if (i % 3 === 1) drawRock(bctx, x, y, 13 + duneRng() * 23, '#947851');
+          else {
+            bctx.fillStyle = 'rgba(64, 103, 62, .55)'; bctx.beginPath(); bctx.ellipse(x, y, 13, 6, duneRng() * TAU, 0, TAU); bctx.fill();
+            bctx.fillStyle = '#668a4d'; bctx.beginPath(); bctx.arc(x - 5, y - 3, 4, 0, TAU); bctx.arc(x + 6, y + 1, 4, 0, TAU); bctx.fill();
+          }
+        }
+        drawRoute(bctx);
+        drawGate(bctx);
+        bctx.restore();
+        return bg;
+      }
+
+      const gameCanvas = document.getElementById('gameCanvas');
+      const ctx = gameCanvas.getContext('2d', { alpha: false });
+      const miniCanvas = document.getElementById('miniMap');
+      const miniCtx = miniCanvas.getContext('2d');
+      const arena = document.getElementById('arena');
+      const camera = { x: 0, y: 0, zoom: .7, initial: true };
+      const view = { width: 800, height: 500, dpr: 1 };
+      const mouse = { x: -500, y: -500, worldX: -500, worldY: -500, inside: false };
+      let game = createGame();
+      let difficultyChoice = null;
+      let selectedBuild = null;
+      let selectedTowerId = null;
+      let nextTowerId = 1;
+      let enemies = [];
+      let towers = [];
+      let projectiles = [];
+      let particles = [];
+      let effects = [];
+      let guardian = null;
+      let pointerMap = new Map();
+      let gesture = null;
+      let shake = 0;
+      let toastTimer = 0;
+      let lastFrameTime = 0;
+      let lastUiTime = 0;
+      let lastPowerSignature = '';
+      let lastFireSound = 0;
+      let muted = false;
+      let audioContext = null;
+      let masterGain = null;
+      let musicTimer = null;
+      let musicBeat = 0;
+      let ambientTime = 0;
+
+      function createGame() {
+        return {
+          started: false, paused: false, result: null, difficultyKey: null, difficulty: null,
+          gold: 0, lives: 0, gateMax: 0, wave: 0, spawnRemaining: 0, spawnTimer: 0, spawnIndex: 0,
+          waveInProgress: false, speed: 1, kills: 0, escaped: 0, elapsed: 0, waveBonus: 0,
+          slowTimer: 0, goldRushTimer: 0, shieldTimer: 0, sandstormTimer: 0, flashTimer: 0,
+          powerCooldowns: Object.create(null)
+        };
+      }
+
+      function makeTowerButton(def) {
+        return `<button class="tower-button" type="button" data-tower="${def.key}" style="--tower-color:${def.color}" aria-label="${def.name}، السعر ${fmt(def.cost)} ذهب"><span class="tower-icon">${iconSvg(def.key, def.color, 25)}</span><span class="tower-name">${def.short}</span><span class="tower-price">${fmt(def.cost)} ذهب</span></button>`;
+      }
+
+      function buildToolbars() {
+        const list = document.getElementById('towerList');
+        list.innerHTML = towerDefs.map(makeTowerButton).join('');
+        list.querySelectorAll('[data-tower]').forEach(button => {
+          button.addEventListener('click', () => selectBuild(button.dataset.tower));
+        });
+        const powers = document.getElementById('powerList');
+        powers.innerHTML = powerDefs.map(power => `<button class="power-button" type="button" data-power="${power.key}" style="--power-color:${power.color}" aria-label="${power.name}" title="${power.name}" disabled><span class="power-icon">${iconSvg(power.icon, power.color, 19)}</span><span class="power-name">${power.name}</span><span class="power-cooldown ready">جاهز</span></button>`).join('');
+        powers.querySelectorAll('[data-power]').forEach(button => button.addEventListener('click', () => activatePower(button.dataset.power)));
+      }
+
+      function resizeCanvas() {
+        const rect = gameCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        view.width = rect.width; view.height = rect.height; view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        gameCanvas.width = Math.round(view.width * view.dpr); gameCanvas.height = Math.round(view.height * view.dpr);
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+        if (camera.initial) {
+          camera.zoom = window.innerWidth <= 850 ? .49 : .7;
+          camera.x = 1450 - view.width / camera.zoom / 2;
+          camera.y = 920 - view.height / camera.zoom / 2;
+          camera.initial = false;
+        }
+        clampCamera();
+      }
+
+      function clampCamera() {
+        const worldW = view.width / camera.zoom;
+        const worldH = view.height / camera.zoom;
+        camera.x = worldW >= MAP_W ? (MAP_W - worldW) / 2 : clamp(camera.x, 0, MAP_W - worldW);
+        camera.y = worldH >= MAP_H ? (MAP_H - worldH) / 2 : clamp(camera.y, 0, MAP_H - worldH);
+      }
+
+      function screenToWorld(x, y) { return { x: camera.x + x / camera.zoom, y: camera.y + y / camera.zoom }; }
+      function setZoom(newZoom, screenX = view.width / 2, screenY = view.height / 2) {
+        const anchor = screenToWorld(screenX, screenY);
+        camera.zoom = clamp(newZoom, .38, 1.45);
+        camera.x = anchor.x - screenX / camera.zoom;
+        camera.y = anchor.y - screenY / camera.zoom;
+        clampCamera();
+      }
+
+      function moveCameraTo(x, y) {
+        camera.x = x - view.width / camera.zoom / 2;
+        camera.y = y - view.height / camera.zoom / 2;
+        clampCamera();
+      }
+
+      function drawMiniMap() {
+        if (!worldBackground) return;
+        const rect = miniCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(rect.width * dpr); const h = Math.round(rect.height * dpr);
+        if (miniCanvas.width !== w || miniCanvas.height !== h) { miniCanvas.width = w; miniCanvas.height = h; }
+        miniCtx.setTransform(1, 0, 0, 1, 0, 0);
+        miniCtx.clearRect(0, 0, w, h);
+        miniCtx.drawImage(worldBackground, 0, 0, w, h);
+        const sx = w / MAP_W; const sy = h / MAP_H;
+        miniCtx.fillStyle = 'rgba(9, 20, 17, .12)'; miniCtx.fillRect(0, 0, w, h);
+        for (const tower of towers) {
+          miniCtx.beginPath(); miniCtx.arc(tower.x * sx, tower.y * sy, Math.max(2.1, dpr * 1.5), 0, TAU);
+          miniCtx.fillStyle = tower.def.color; miniCtx.strokeStyle = 'rgba(8, 15, 12, .8)'; miniCtx.lineWidth = 1; miniCtx.fill(); miniCtx.stroke();
+        }
+        for (const enemy of enemies) {
+          if (enemy.dead) continue;
+          miniCtx.fillStyle = enemy.def.color; miniCtx.beginPath(); miniCtx.arc(enemy.x * sx, enemy.y * sy, Math.max(1.8, dpr * 1.25), 0, TAU); miniCtx.fill();
+        }
+        if (guardian) { miniCtx.fillStyle = '#f5d170'; miniCtx.beginPath(); miniCtx.arc(guardian.x * sx, guardian.y * sy, 3 * dpr, 0, TAU); miniCtx.fill(); }
+        const vx = camera.x * sx; const vy = camera.y * sy;
+        const vw = view.width / camera.zoom * sx; const vh = view.height / camera.zoom * sy;
+        miniCtx.fillStyle = 'rgba(229, 196, 117, .08)'; miniCtx.fillRect(vx, vy, vw, vh);
+        miniCtx.strokeStyle = 'rgba(255, 233, 166, .95)'; miniCtx.lineWidth = Math.max(1, dpr); miniCtx.strokeRect(vx, vy, vw, vh);
+        miniCtx.strokeStyle = 'rgba(241, 222, 171, .45)'; miniCtx.lineWidth = 1; miniCtx.strokeRect(.5, .5, w - 1, h - 1);
+      }
+
+      function drawWaterShimmer(time) {
+        const x = 1995; const y = 346;
+        ctx.save(); ctx.translate(x, y); ctx.globalAlpha = .34 + Math.sin(time * 1.8) * .06;
+        ctx.strokeStyle = '#c7f0d1'; ctx.lineWidth = 2;
+        for (let i = 0; i < 5; i++) {
+          const yy = -37 + i * 15 + Math.sin(time * 1.2 + i) * 2;
+          ctx.beginPath(); ctx.ellipse(-21 + Math.cos(time + i) * 15, yy, 22 + i * 4, 3, -.1, .2, Math.PI * 1.65); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function hexRgba(hex, alpha) {
+        const raw = hex.replace('#', '');
+        const value = parseInt(raw.length === 3 ? raw.split('').map(c => c + c).join('') : raw, 16);
+        return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`;
+      }
+
+      function drawRange(tower) {
+        if (!tower) return;
+        const stats = towerStats(tower);
+        ctx.save(); ctx.beginPath(); ctx.arc(tower.x, tower.y, stats.range, 0, TAU);
+        ctx.fillStyle = hexRgba(tower.def.color, .075); ctx.fill();
+        ctx.setLineDash([7, 7]); ctx.strokeStyle = hexRgba(tower.def.color, .68); ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(tower.x, tower.y, 5, 0, TAU); ctx.fillStyle = hexRgba(tower.def.color, .88); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTower(tower, time) {
+        const def = tower.def; const level = tower.level;
+        const aim = tower.aim || 0;
+        const S = 1.9;                       // art scale: towers must read as structures
+        const H = 15 + level * 3.2;          // plinth height in world units
+        const R = 23 * S;                    // plinth radius
+        ctx.save(); ctx.translate(tower.x, tower.y);
+
+        /* ground shadow */
+        ctx.fillStyle = 'rgba(35, 26, 17, .38)';
+        ctx.beginPath(); ctx.ellipse(9, 12, R * 1.05, R * 0.5, -.08, 0, TAU); ctx.fill();
+
+        if (selectedTowerId === tower.id) {
+          ctx.strokeStyle = hexRgba(def.color, .9); ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(0, 0, R + 9 + Math.sin(time * 3) * 2, 0, TAU); ctx.stroke();
+          ctx.fillStyle = 'rgba(14, 25, 20, .40)';
+          ctx.beginPath(); ctx.ellipse(0, 0, R + 5, R * 0.62, 0, 0, TAU); ctx.fill();
+        }
+
+        /* stone plinth: a real body with height, not a coin */
+        const wall = ctx.createLinearGradient(-R, 0, R, 0);
+        wall.addColorStop(0, '#4a3a27'); wall.addColorStop(.45, '#8a6f47'); wall.addColorStop(1, '#3c2f20');
+        ctx.beginPath();
+        ctx.moveTo(-R, 0);
+        ctx.lineTo(-R, -H);
+        ctx.ellipse(0, -H, R, R * 0.62, 0, Math.PI, 0, false);
+        ctx.lineTo(R, 0);
+        ctx.ellipse(0, 0, R, R * 0.62, 0, 0, Math.PI, false);
+        ctx.closePath(); ctx.fillStyle = wall; ctx.fill();
+        ctx.strokeStyle = 'rgba(28, 20, 12, .55)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        /* carved bands on the plinth */
+        ctx.strokeStyle = 'rgba(228, 200, 146, .22)'; ctx.lineWidth = 1.1;
+        for (let b = 1; b <= 2; b++) {
+          const by = -H * b / 3;
+          ctx.beginPath(); ctx.ellipse(0, by, R * 0.97, R * 0.60, 0, .12, Math.PI - .12, true); ctx.stroke();
+        }
+
+        /* top slab */
+        const top = ctx.createRadialGradient(-6, -H - 6, 2, 0, -H, R * 1.05);
+        top.addColorStop(0, '#e0c48c'); top.addColorStop(.62, '#a98a5c'); top.addColorStop(1, '#5d4a32');
+        ctx.beginPath(); ctx.ellipse(0, -H, R, R * 0.62, 0, 0, TAU); ctx.fillStyle = top; ctx.fill();
+        ctx.strokeStyle = '#e8cd96'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        /* the tower itself, standing on the slab */
+        ctx.save(); ctx.translate(0, -H - 2); ctx.scale(S, S);
+        ctx.save(); ctx.rotate(aim);
+        if (def.key === 'cannon') {
+          ctx.fillStyle = '#493d2e'; ctx.fillRect(-4, -7, 18, 14);
+          ctx.fillStyle = '#ba8c4c'; ctx.fillRect(0, -6, 18, 12);
+          ctx.fillStyle = '#e2c175'; ctx.fillRect(5, -7, 3, 14);
+          ctx.fillStyle = '#40382d'; ctx.beginPath(); ctx.arc(18, 0, 5.5, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#d5ae62'; ctx.beginPath(); ctx.arc(-3, 0, 9, 0, TAU); ctx.fill();
+        } else if (def.key === 'laser') {
+          ctx.fillStyle = '#214b50'; ctx.fillRect(-5, -6, 17, 12);
+          polygon(ctx, [[-1, 0], [5, -13], [13, 0], [5, 13]], '#4dced0', '#c0fff0', 1.5);
+          ctx.fillStyle = '#e9f7db'; ctx.beginPath(); ctx.arc(7, 0, 3, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#95f3df'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(23, 0); ctx.stroke();
+        } else if (def.key === 'missile') {
+          ctx.fillStyle = '#663d36'; ctx.fillRect(-8, -13, 15, 9); ctx.fillRect(-8, 4, 15, 9);
+          for (const yy of [-8, 8]) {
+            polygon(ctx, [[3, yy - 4], [14, yy - 4], [21, yy], [14, yy + 4], [3, yy + 4]], '#db684c', '#ffc07a', 1);
+            ctx.fillStyle = '#ffd17e'; ctx.beginPath(); ctx.arc(19, yy, 2, 0, TAU); ctx.fill();
+          }
+        } else if (def.key === 'frost') {
+          ctx.fillStyle = '#336978'; ctx.beginPath(); ctx.ellipse(1, 0, 17, 14, 0, 0, TAU); ctx.fill();
+          polygon(ctx, [[-7, 7], [-3, -12], [3, -22], [10, -7], [6, 9]], '#72dbe7', '#d8fffa', 1.4);
+          polygon(ctx, [[2, -8], [3, -21], [10, -7]], '#c8fff4');
+          ctx.fillStyle = '#e8ffff'; ctx.beginPath(); ctx.arc(4, -5, 2.4, 0, TAU); ctx.fill();
+        } else if (def.key === 'lightning') {
+          ctx.fillStyle = '#534378'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#bd9cff'; ctx.lineWidth = 3;
+          for (const yy of [-9, 0, 9]) { ctx.beginPath(); ctx.moveTo(-13, yy); ctx.lineTo(-5, yy - 3); ctx.lineTo(2, yy + 2); ctx.lineTo(12, yy - 2); ctx.stroke(); }
+          ctx.fillStyle = '#d4c3ff'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
+        } else if (def.key === 'venom') {
+          ctx.fillStyle = '#365d40'; ctx.beginPath(); ctx.ellipse(0, 1, 17, 13, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#9ed45e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-8, 5); ctx.bezierCurveTo(-12, -8, 4, -14, 8, -5); ctx.bezierCurveTo(12, 3, 3, 9, 1, 0); ctx.stroke();
+          ctx.fillStyle = '#c9ec74'; ctx.beginPath(); ctx.arc(7, -5, 2.4, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#d8efaa'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(12, -7); ctx.lineTo(20, -9); ctx.stroke();
+        } else if (def.key === 'sniper') {
+          ctx.fillStyle = '#53404c'; ctx.fillRect(-9, -8, 13, 16);
+          ctx.fillStyle = '#a86985'; ctx.fillRect(-1, -3, 28, 6);
+          ctx.fillStyle = '#efd0a4'; ctx.fillRect(10, -4, 3, 8); ctx.fillRect(23, -4, 5, 8);
+          ctx.fillStyle = '#8e6075'; ctx.fillRect(-12, -2, 9, 4);
+          ctx.strokeStyle = '#e9c4cd'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(4, -11, 5, Math.PI, TAU); ctx.stroke();
+        } else if (def.key === 'mortar') {
+          ctx.fillStyle = '#72563f'; ctx.beginPath(); ctx.ellipse(1, 1, 15, 12, 0, 0, TAU); ctx.fill();
+          ctx.save(); ctx.rotate(-.36); ctx.fillStyle = '#4e4439'; ctx.fillRect(-5, -16, 13, 22); ctx.fillStyle = '#b98156'; ctx.fillRect(-4, -15, 9, 17); ctx.fillStyle = '#372f28'; ctx.beginPath(); ctx.ellipse(0, -15, 5, 3, 0, 0, TAU); ctx.fill(); ctx.restore();
+          ctx.strokeStyle = '#e0b37b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-12, 0, 5, .2, 2.7); ctx.stroke();
+        } else if (def.key === 'solar') {
+          for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * TAU / 8); polygon(ctx, [[-2, -7], [0, -22], [3, -7]], '#eac557'); ctx.restore(); }
+          const sun = ctx.createRadialGradient(-4, -5, 1, 0, 0, 15); sun.addColorStop(0, '#fff6bd'); sun.addColorStop(.5, '#e6bf53'); sun.addColorStop(1, '#91602f');
+          ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#fff9c9'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fill();
+        } else if (def.key === 'trap') {
+          ctx.rotate(time * .22);
+          ctx.strokeStyle = '#78e0bd'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 17, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = 'rgba(170,255,220,.72)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.stroke();
+          for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * TAU / 8); polygon(ctx, [[-3, -14], [0, -24], [3, -14]], '#49b994', '#bcf7da', 1); ctx.restore(); }
+          ctx.fillStyle = '#d5ffbd'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+        ctx.restore();
+
+        /* level pips on the ground */
+        ctx.save(); ctx.translate(tower.x, tower.y);
+        ctx.fillStyle = '#f0d08a';
+        for (let i = 0; i < level; i++) { ctx.beginPath(); ctx.arc(-10 + i * 10, R * 0.72 + 6, 2.6, 0, TAU); ctx.fill(); }
+        ctx.restore();
+      }
+
+      function drawEnemy(enemy, time) {
+        if (enemy.dead) return;
+        const def = enemy.def;
+        const r = def.radius;
+        const angle = enemy.angle || 0;
+        ctx.save(); ctx.translate(enemy.x, enemy.y);
+        const bob = Math.sin(time * 7 + enemy.id) * 1.5;
+        ctx.fillStyle = 'rgba(36, 27, 23, .43)'; ctx.beginPath(); ctx.ellipse(3, r * .54, r * 1.12, r * .53, -.1, 0, TAU); ctx.fill();
+        if (enemy.slowTimer > 0) { ctx.strokeStyle = 'rgba(128, 229, 240, .8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r + 5 + Math.sin(time * 7) * 1.2, 0, TAU); ctx.stroke(); }
+        if (enemy.poisonTimer > 0) { ctx.fillStyle = 'rgba(133, 213, 91, .13)'; ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, TAU); ctx.fill(); }
+        ctx.rotate(angle);
+        if (def === enemyDefs.runner) {
+          ctx.fillStyle = '#713c36'; ctx.beginPath(); ctx.ellipse(0, bob, r * 1.2, r * .72, 0, 0, TAU); ctx.fill();
+          polygon(ctx, [[-r * .7, -r * .5], [r * .36, -r * .72], [r * .96, 0], [r * .36, r * .72], [-r * .7, r * .5]], '#e57a50', '#ffc07a', 1.5);
+          ctx.fillStyle = '#ffdda1'; ctx.beginPath(); ctx.arc(r * .45, -3, 2.5, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#492f2c'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(-11, -14); ctx.moveTo(-5, 8); ctx.lineTo(-11, 14); ctx.stroke();
+          polygon(ctx, [[r * .8, -4], [r * 1.6, 0], [r * .8, 4]], '#f2a062');
+        } else if (def === enemyDefs.scarab) {
+          ctx.fillStyle = '#1d5d66'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.13, r * .84, 0, 0, TAU); ctx.fill();
+          const shell = ctx.createRadialGradient(-5, -7, 2, 1, 1, r * 1.3); shell.addColorStop(0, '#97e1c9'); shell.addColorStop(.42, '#36a9a5'); shell.addColorStop(1, '#155363');
+          ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(0, bob, r * .94, r * .72, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#b8efcf'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -r * .55); ctx.lineTo(0, r * .56); ctx.stroke();
+          for (let side of [-1, 1]) for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#28777a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(side * 8, (i - 1) * 7); ctx.lineTo(side * 16, (i - 1) * 11); ctx.stroke(); }
+          ctx.fillStyle = '#f5d678'; ctx.beginPath(); ctx.arc(r * .56, -3, 2.2, 0, TAU); ctx.fill();
+          polygon(ctx, [[-2, -r * .58], [2, -r * 1.05], [6, -r * .5]], '#b9ecbd');
+        } else if (def === enemyDefs.raider) {
+          ctx.fillStyle = '#563f31'; ctx.beginPath(); ctx.ellipse(-1, 2, r * 1.08, r * .8, 0, 0, TAU); ctx.fill();
+          polygon(ctx, [[-r, -r * .15], [-r * .38, -r * .85], [r * .56, -r * .66], [r, 0], [r * .34, r * .79], [-r * .72, r * .53]], '#c49447', '#efd18a', 1.3);
+          ctx.fillStyle = '#52372d'; ctx.beginPath(); ctx.arc(r * .47, -3, 3.5, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#ffe5a4'; ctx.beginPath(); ctx.arc(r * .49, -3, 1.7, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#e6ba65'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(-12, -14); ctx.moveTo(-5, 8); ctx.lineTo(-12, 14); ctx.stroke();
+          ctx.strokeStyle = '#674530'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1, -r * .66); ctx.lineTo(r * .55, -r * 1.15); ctx.stroke();
+        } else if (def === enemyDefs.brute) {
+          ctx.fillStyle = '#373347'; ctx.beginPath(); ctx.ellipse(-1, 3, r * 1.1, r * .88, 0, 0, TAU); ctx.fill();
+          polygon(ctx, [[-r * .85, -r * .38], [-r * .57, -r], [r * .35, -r * .93], [r * 1.02, -r * .26], [r * .85, r * .63], [0, r], [-r * .9, r * .55]], '#765b9b', '#c49ae0', 1.8);
+          polygon(ctx, [[-r * .56, -r * .49], [-r * .25, -r * .83], [r * .23, -r * .72], [r * .56, -.15 * r], [0, r * .6], [-r * .62, r * .35]], '#a57acb');
+          ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(r * .43, -4, 3.4, 0, TAU); ctx.fill();
+          for (let i = -1; i <= 1; i++) { polygon(ctx, [[i * 9, -r * .82], [i * 9 + 4, -r * 1.28], [i * 9 + 9, -r * .75]], '#e7c78b'); }
+          ctx.strokeStyle = '#463958'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-12, r * .4); ctx.lineTo(-18, r * .73); ctx.moveTo(12, r * .4); ctx.lineTo(17, r * .73); ctx.stroke();
+        } else {
+          ctx.globalAlpha = .92;
+          ctx.fillStyle = '#3c5790'; ctx.beginPath(); ctx.ellipse(-1, 0, r * .97, r * .68, 0, 0, TAU); ctx.fill();
+          polygon(ctx, [[-r, 0], [-r * .25, -r * .92], [r * .23, -.28 * r], [r * .9, -r * .85], [r * .67, 0], [r * .95, r * .79], [r * .08, r * .35], [-r * .58, r * .92]], '#70a6e2', '#c6e7ff', 1.2);
+          ctx.fillStyle = '#d7f1ff'; ctx.beginPath(); ctx.arc(r * .35, -2, 2.5, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(170, 212, 255, .7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, r * 1.2 + Math.sin(time * 4) * 2, .3, 2.9); ctx.stroke();
+        }
+        ctx.restore();
+        const barW = r * 2.3; const barY = enemy.y - r - 11;
+        ctx.fillStyle = 'rgba(10, 17, 14, .78)'; ctx.fillRect(enemy.x - barW / 2 - 1, barY - 1, barW + 2, 5);
+        const pct = clamp(enemy.hp / enemy.maxHp, 0, 1);
+        const health = ctx.createLinearGradient(enemy.x - barW / 2, 0, enemy.x + barW / 2, 0);
+        health.addColorStop(0, '#e05f50'); health.addColorStop(.45, '#ddbb58'); health.addColorStop(1, '#70d287');
+        ctx.fillStyle = health; ctx.fillRect(enemy.x - barW / 2, barY, barW * pct, 3);
+        if (enemy.shield > 0) { ctx.strokeStyle = '#95d8ef'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(enemy.x, enemy.y, r + 3, .2, Math.PI * 1.7); ctx.stroke(); }
+      }
+
+      function drawGuardian(time) {
+        if (!guardian) return;
+        ctx.save(); ctx.translate(guardian.x, guardian.y);
+        const bob = Math.sin(time * 3.2) * 3;
+        ctx.fillStyle = 'rgba(24, 28, 22, .46)'; ctx.beginPath(); ctx.ellipse(8, 35, 43, 24, -.12, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(235, 197, 99, .5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 48 + Math.sin(time * 4) * 2, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#8a7045'; ctx.beginPath(); ctx.ellipse(0, 13 + bob, 29, 22, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#c4a064'; ctx.beginPath(); ctx.ellipse(0, -8 + bob, 18, 24, 0, 0, TAU); ctx.fill();
+        polygon(ctx, [[-12, -18 + bob], [-17, -42 + bob], [-7, -31 + bob], [-2, -47 + bob], [5, -30 + bob], [16, -39 + bob], [13, -15 + bob]], '#c5a064', '#f0d090', 2);
+        ctx.fillStyle = '#26362d'; ctx.beginPath(); ctx.ellipse(0, -18 + bob, 11, 10, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#f6d774'; ctx.beginPath(); ctx.arc(-5, -19 + bob, 2.5, 0, TAU); ctx.arc(5, -19 + bob, 2.5, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#edd287'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(17, 4 + bob); ctx.lineTo(28, -25 + bob); ctx.stroke();
+        ctx.strokeStyle = '#fff0b6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(28, -26 + bob); ctx.lineTo(39, -49 + bob); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawProjectile(projectile, time) {
+        let drawX = projectile.x; let drawY = projectile.y;
+        if (projectile.mode === 'mortar') {
+          const arc = Math.sin(projectile.progress * Math.PI) * 76;
+          drawY -= arc;
+          ctx.fillStyle = 'rgba(25, 20, 15, .3)'; ctx.beginPath(); ctx.ellipse(projectile.x, projectile.y + arc * .2, 10 + arc * .04, 5 + arc * .02, 0, 0, TAU); ctx.fill();
+        }
+        const angle = Math.atan2(projectile.vy || 0, projectile.vx || 1);
+        ctx.save(); ctx.translate(drawX, drawY); ctx.rotate(angle);
+        ctx.globalAlpha = clamp(projectile.life / .18, .4, 1);
+        if (projectile.mode === 'missile') {
+          ctx.fillStyle = '#ff9b52'; ctx.beginPath(); ctx.ellipse(-7, 0, 10, 4, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = projectile.color; ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(5, -4); ctx.lineTo(11, 0); ctx.lineTo(5, 4); ctx.lineTo(-9, 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fff2cf'; ctx.beginPath(); ctx.arc(5, 0, 2.2, 0, TAU); ctx.fill();
+        } else if (projectile.mode === 'mortar') {
+          ctx.fillStyle = '#2a2822'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill(); ctx.fillStyle = projectile.color; ctx.beginPath(); ctx.arc(-2, -2, 4, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(239, 157, 89, .8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, 4); ctx.lineTo(-11, 11); ctx.stroke();
+        } else {
+          ctx.strokeStyle = hexRgba(projectile.color, .6); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-1, 0); ctx.stroke();
+          ctx.fillStyle = projectile.color; ctx.beginPath(); ctx.arc(2, 0, projectile.mode === 'sniper' ? 5.5 : 4.5, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#fff6ce'; ctx.beginPath(); ctx.arc(3, -1, 1.8, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawEffects() {
+        for (const effect of effects) {
+          const alpha = clamp(effect.life / effect.duration, 0, 1);
+          if (effect.type === 'beam') {
+            ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+            ctx.strokeStyle = hexRgba(effect.color, .33); ctx.lineWidth = effect.width * 4; ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
+            ctx.strokeStyle = effect.color; ctx.lineWidth = effect.width; ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,229,.92)'; ctx.lineWidth = Math.max(1, effect.width * .42); ctx.stroke();
+            ctx.restore();
+          } else if (effect.type === 'chain') {
+            ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = '#bca5ff'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+            effect.points.forEach((p, i) => { const jx = i === 0 ? 0 : Math.sin(i * 7.9 + ambientTime * 27) * 7; const jy = i === 0 ? 0 : Math.cos(i * 5.8 + ambientTime * 21) * 7; if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x + jx, p.y + jy); }); ctx.stroke();
+            ctx.strokeStyle = '#f5efff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+          } else if (effect.type === 'blast') {
+            const p = 1 - alpha; const radius = effect.maxRadius * (p * .74 + .18);
+            ctx.save(); ctx.globalAlpha = alpha * .8;
+            const glow = ctx.createRadialGradient(effect.x, effect.y, 2, effect.x, effect.y, radius);
+            glow.addColorStop(0, hexRgba(effect.color, .77)); glow.addColorStop(.34, hexRgba(effect.color, .37)); glow.addColorStop(1, hexRgba(effect.color, 0));
+            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, TAU); ctx.fill();
+            ctx.strokeStyle = hexRgba(effect.color, .8); ctx.lineWidth = 4 * alpha + 1; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * 1.15, 0, TAU); ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 244, 203, .7)'; ctx.beginPath(); ctx.arc(effect.x, effect.y, Math.max(2, radius * .12), 0, TAU); ctx.fill();
+            ctx.restore();
+          } else if (effect.type === 'ring') {
+            ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = effect.color; ctx.lineWidth = 3 * alpha + 1; ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius * (1 - alpha) + 9, 0, TAU); ctx.stroke(); ctx.restore();
+          } else if (effect.type === 'aura') {
+            ctx.save(); ctx.globalAlpha = alpha * .45; ctx.fillStyle = effect.color; ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, TAU); ctx.fill(); ctx.globalAlpha = alpha; ctx.strokeStyle = effect.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius * (1.02 - alpha * .12), 0, TAU); ctx.stroke(); ctx.restore();
+          } else if (effect.type === 'smoke') {
+            ctx.save(); ctx.globalAlpha = alpha * .35; ctx.fillStyle = effect.color; ctx.beginPath(); ctx.arc(effect.x, effect.y - (1 - alpha) * 18, effect.radius * (1.3 - alpha * .4), 0, TAU); ctx.fill(); ctx.restore();
+          }
+        }
+        for (const particle of particles) {
+          const a = clamp(particle.life / particle.maxLife, 0, 1);
+          ctx.globalAlpha = a; ctx.fillStyle = particle.color; ctx.beginPath(); ctx.arc(particle.x, particle.y, particle.size * (.3 + a * .7), 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawGhost() {
+        if (!selectedBuild || !mouse.inside || !game.started || game.paused) return;
+        const def = towerDefs.find(t => t.key === selectedBuild);
+        if (!def) return;
+        const p = { x: mouse.worldX, y: mouse.worldY };
+        const valid = validBuildSpot(p.x, p.y, def);
+        ctx.save(); ctx.globalAlpha = .58;
+        ctx.beginPath(); ctx.arc(p.x, p.y, def.range, 0, TAU); ctx.fillStyle = hexRgba(def.color, valid ? .07 : .025); ctx.fill();
+        ctx.setLineDash([6, 6]); ctx.strokeStyle = valid ? hexRgba(def.color, .55) : 'rgba(238,89,71,.7)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+        ctx.translate(p.x, p.y); ctx.fillStyle = valid ? hexRgba(def.color, .40) : 'rgba(230,82,65,.34)'; ctx.strokeStyle = valid ? '#f6ddb2' : '#ff9a87'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 44, 27, 0, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.moveTo(0, -11); ctx.lineTo(0, 11); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawScene(time) {
+        if (!worldBackground) return;
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+        ctx.clearRect(0, 0, view.width, view.height);
+        ctx.fillStyle = '#a98759'; ctx.fillRect(0, 0, view.width, view.height);
+        const shakeX = shake > 0 ? randRange(-shake, shake) : 0;
+        const shakeY = shake > 0 ? randRange(-shake, shake) : 0;
+        ctx.save(); ctx.translate(shakeX, shakeY); ctx.scale(camera.zoom, camera.zoom); ctx.translate(-camera.x, -camera.y);
+        ctx.drawImage(worldBackground, 0, 0, MAP_W, MAP_H);
+        drawWaterShimmer(time);
+        const selectedTower = towers.find(t => t.id === selectedTowerId);
+        drawRange(selectedTower);
+        const items = [];
+        for (const tower of towers) items.push({ y: tower.y, kind: 'tower', ref: tower });
+        for (const enemy of enemies) if (!enemy.dead) items.push({ y: enemy.y, kind: 'enemy', ref: enemy });
+        if (guardian) items.push({ y: guardian.y, kind: 'guardian', ref: guardian });
+        items.sort((a, b) => a.y - b.y);
+        for (const item of items) {
+          if (item.kind === 'tower') drawTower(item.ref, time);
+          else if (item.kind === 'enemy') drawEnemy(item.ref, time);
+          else drawGuardian(time);
+        }
+        for (const projectile of projectiles) drawProjectile(projectile, time);
+        drawEffects();
+        drawGhost();
+        if (game.sandstormTimer > 0) {
+          ctx.save(); ctx.globalAlpha = .11; ctx.fillStyle = '#c69a56'; ctx.fillRect(camera.x, camera.y, view.width / camera.zoom, view.height / camera.zoom); ctx.restore();
+          for (let i = 0; i < 6; i++) {
+            const sx = camera.x + ((time * 92 + i * 197) % (view.width / camera.zoom));
+            const sy = camera.y + ((Math.sin(time * 1.5 + i) * .5 + .5) * view.height / camera.zoom);
+            ctx.strokeStyle = 'rgba(245, 208, 141, .42)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 28, sy - 18, sx + 62, sy + 3); ctx.stroke();
+          }
+        }
+        ctx.restore();
+        if (game.flashTimer > 0) { ctx.fillStyle = `rgba(255, 220, 144, ${Math.min(.4, game.flashTimer * .8)})`; ctx.fillRect(0, 0, view.width, view.height); }
+        const vignette = ctx.createRadialGradient(view.width * .5, view.height * .48, Math.min(view.width, view.height) * .2, view.width * .5, view.height * .48, Math.max(view.width, view.height) * .74);
+        vignette.addColorStop(0, 'rgba(7, 14, 11, 0)'); vignette.addColorStop(1, 'rgba(8, 16, 12, .23)');
+        ctx.fillStyle = vignette; ctx.fillRect(0, 0, view.width, view.height);
+      }
+
+      function towerStats(tower) {
+        const level = tower.level - 1;
+        return {
+          damage: Math.round(tower.def.damage * (1 + level * .62)),
+          range: Math.round(tower.def.range * (1 + level * .105)),
+          rate: Math.max(.24, tower.def.rate * (1 - level * .14))
+        };
+      }
+
+      function routeDistance(x, y) {
+        let min = Infinity;
+        for (let i = 1; i < pathPoints.length; i++) {
+          const a = pathPoints[i - 1]; const b = pathPoints[i];
+          const dx = b.x - a.x; const dy = b.y - a.y;
+          const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
+          min = Math.min(min, dist(x, y, a.x + dx * t, a.y + dy * t));
+        }
+        return min;
+      }
+
+      function validBuildSpot(x, y, def) {
+        if (x < 48 || y < 48 || x > MAP_W - 48 || y > MAP_H - 48) return false;
+        if (routeDistance(x, y) < 118) return false;
+        const water = ((x - 1995) / 210) ** 2 + ((y - 346) / 142) ** 2;
+        if (water < 1.25) return false;
+        if (dist(x, y, 565, 440) < 198) return false;
+        if (towers.some(t => dist(t.x, t.y, x, y) < 74)) return false;
+        return true;
+      }
+
+      function selectBuild(key) {
+        if (!game.started) { showToast('اختر مستوى الصعوبة وابدأ الحملة أولاً'); return; }
+        if (game.paused || game.result) { showToast('استأنف اللعب قبل تغيير مواقع الأبراج'); return; }
+        selectedBuild = selectedBuild === key ? null : key;
+        selectedTowerId = null;
+        updateDock(); updateSelectionPanel();
+        const def = towerDefs.find(t => t.key === selectedBuild);
+        if (def) {
+          if (game.gold < def.cost) showToast(`تحتاج إلى ${fmt(def.cost)} ذهب لبناء ${def.name}`);
+          else showToast(`اضغط على الرمل خارج الطريق لوضع ${def.name}`);
+        } else showToast('تم إلغاء اختيار البناء');
+      }
+
+      function placeTower(key, x, y) {
+        const def = towerDefs.find(t => t.key === key);
+        if (!def) return;
+        if (!validBuildSpot(x, y, def)) { showToast('هذا الموضع غير صالح: ابتعد عن الطريق والماء والأبراج'); playSfx('error'); return; }
+        if (game.gold < def.cost) { showToast('ذهبك لا يكفي لهذا البرج'); playSfx('error'); return; }
+        game.gold -= def.cost;
+        towers.push({ id: nextTowerId++, def, x, y, level: 1, cooldown: randRange(.08, .55), aim: 0, invested: def.cost, trapArmed: true });
+        selectedTowerId = null;
+        updateHUD(); updateDock(); updateSelectionPanel(); drawMiniMap();
+        burst(x, y, def.color, 13, 55);
+        playSfx('build');
+        showToast(`${def.name} يحرس هذا الموضع`);
+      }
+
+      function findTowerAt(x, y) {
+        let result = null; let best = Infinity;
+        for (const tower of towers) {
+          const d = dist(x, y, tower.x, tower.y);
+          if (d < 30 && d < best) { result = tower; best = d; }
+        }
+        return result;
+      }
+
+      function handleWorldClick(x, y) {
+        if (!game.started || game.paused || game.result) return;
+        const tower = findTowerAt(x, y);
+        if (tower) {
+          selectedTowerId = tower.id; selectedBuild = null;
+          updateDock(); updateSelectionPanel(); playSfx('select');
+          return;
+        }
+        if (selectedBuild) { placeTower(selectedBuild, x, y); return; }
+        selectedTowerId = null; updateSelectionPanel();
+      }
+
+      function getUpgradeCost(tower) {
+        return Math.floor(tower.def.cost * (tower.level === 1 ? .72 : 1.12));
+      }
+
+      function updateSelectionPanel() {
+        const panel = document.getElementById('selectionPanel');
+        const tower = towers.find(t => t.id === selectedTowerId);
+        if (!tower) { panel.hidden = true; return; }
+        panel.hidden = false;
+        panel.style.setProperty('--tower-color', tower.def.color);
+        document.getElementById('selectionBadge').innerHTML = iconSvg(tower.def.key, tower.def.color, 25);
+        document.getElementById('selectionTitle').textContent = tower.def.name;
+        document.getElementById('selectionSubtitle').textContent = `${tower.def.desc} · استثمار ${fmt(tower.invested)} ذهب`;
+        const stats = towerStats(tower);
+        document.getElementById('selectionRange').textContent = fmt(stats.range);
+        document.getElementById('selectionDamage').textContent = fmt(stats.damage);
+        document.getElementById('selectionLevel').textContent = `${fmt(tower.level)} / ٣`;
+        const upgrade = document.getElementById('upgradeButton');
+        if (tower.level >= 3) { upgrade.textContent = 'اكتمل التطوير'; upgrade.disabled = true; }
+        else { upgrade.textContent = `ترقية · ${fmt(getUpgradeCost(tower))} ذهب`; upgrade.disabled = game.gold < getUpgradeCost(tower) || game.paused; }
+        document.getElementById('sellButton').disabled = game.paused;
+      }
+
+      function upgradeSelectedTower() {
+        const tower = towers.find(t => t.id === selectedTowerId);
+        if (!tower || tower.level >= 3) return;
+        const price = getUpgradeCost(tower);
+        if (game.gold < price) { showToast('ذهبك لا يكفي للترقية'); return; }
+        game.gold -= price; tower.invested += price; tower.level++;
+        burst(tower.x, tower.y, tower.def.color, 22, 85);
+        playSfx('upgrade'); showToast(`${tower.def.name} وصل إلى المستوى ${fmt(tower.level)}`);
+        updateHUD(); updateSelectionPanel(); drawMiniMap();
+      }
+
+      function sellSelectedTower() {
+        const index = towers.findIndex(t => t.id === selectedTowerId);
+        if (index < 0) return;
+        const tower = towers[index]; const refund = Math.floor(tower.invested * .65);
+        game.gold += refund; towers.splice(index, 1); selectedTowerId = null;
+        updateHUD(); updateDock(); updateSelectionPanel(); drawMiniMap();
+        burst(tower.x, tower.y, '#dfb56d', 12, 50); playSfx('sell');
+        showToast(`هُدم ${tower.def.name} واستعدت ${fmt(refund)} ذهب`);
+      }
+
+      function updateDock() {
+        document.querySelectorAll('.tower-button').forEach(button => {
+          const def = towerDefs.find(t => t.key === button.dataset.tower);
+          button.classList.toggle('active', selectedBuild === button.dataset.tower);
+          button.disabled = !game.started || (game.gold < def.cost && selectedBuild !== button.dataset.tower) || game.paused || !!game.result;
+        });
+        const status = document.getElementById('buildStatus');
+        if (!game.started) status.textContent = 'اختر سلاحاً، ثم ضع قاعدته خارج الطريق';
+        else if (game.paused) status.textContent = 'اللعبة متوقفة مؤقتاً';
+        else if (selectedBuild) status.textContent = 'اضغط موضعاً صالحاً على الخريطة · اضغط السلاح مجدداً للإلغاء';
+        else status.textContent = 'اختر سلاحاً، ثم ضعه خارج الطريق · اسحب الخريطة للاستكشاف';
+      }
+
+      function updateHUD() {
+        document.getElementById('goldValue').textContent = game.started ? fmt(game.gold) : '—';
+        document.getElementById('lifeValue').textContent = game.started ? `${fmt(game.lives)} / ${fmt(game.gateMax)}` : '—';
+        document.getElementById('waveValue').textContent = game.started ? `${fmt(game.wave)} / ${fmt(MAX_WAVES)}` : '— / ١٢';
+        document.getElementById('lifeFill').style.width = game.gateMax ? `${clamp(game.lives / game.gateMax, 0, 1) * 100}%` : '100%';
+        const startButton = document.getElementById('startWaveButton');
+        const label = document.getElementById('startWaveLabel');
+        const gameReady = game.started && !game.paused && !game.result;
+        startButton.disabled = !gameReady || game.waveInProgress || game.wave >= MAX_WAVES;
+        startButton.classList.toggle('launch-flare', gameReady && !game.waveInProgress && game.wave < MAX_WAVES);
+        if (!game.started) label.textContent = 'إطلاق الموجة';
+        else if (game.result) label.textContent = 'انتهت الحملة';
+        else if (game.waveInProgress) label.textContent = `الموجة ${fmt(game.wave)} جارية`;
+        else if (game.wave === 0) label.textContent = 'ابدأ الموجة الأولى';
+        else label.textContent = 'الموجة التالية';
+        document.getElementById('pauseButton').disabled = !game.started || !!game.result;
+        document.getElementById('speedButton').disabled = !game.started || !!game.result;
+        document.getElementById('pauseLabel').textContent = game.paused ? 'متابعة' : 'إيقاف';
+        document.getElementById('pauseGlyph').textContent = game.paused ? '▶' : 'Ⅱ';
+        document.getElementById('speedButton').textContent = `${game.speed === 1 ? '١' : game.speed === 1.5 ? '١٫٥' : '٢'}×`;
+        document.getElementById('pauseCurtain').hidden = !game.paused;
+        updateSelectionPanel(); updateDock();
+      }
+
+      function updatePowerButtons() {
+        const signature = powerDefs.map(power => {
+          const left = game.powerCooldowns[power.key] || 0;
+          return `${power.key}:${Math.ceil(left)}:${game.started ? 1 : 0}:${game.paused ? 1 : 0}`;
+        }).join('|');
+        if (signature === lastPowerSignature) return;
+        lastPowerSignature = signature;
+        document.querySelectorAll('.power-button').forEach(button => {
+          const def = powerDefs.find(p => p.key === button.dataset.power);
+          const left = game.powerCooldowns[def.key] || 0;
+          const label = button.querySelector('.power-cooldown');
+          button.disabled = !game.started || game.paused || !!game.result || left > 0;
+          label.textContent = left > 0 ? `${fmt(Math.ceil(left))}ث` : 'جاهز';
+          label.classList.toggle('ready', left <= 0);
+        });
+      }
+
+      function showToast(text) {
+        const toast = document.getElementById('toast');
+        toast.textContent = text; toast.classList.add('visible'); toastTimer = 2.5;
+      }
+
+      function burst(x, y, color, count = 12, force = 70) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * TAU; const speed = randRange(force * .25, force);
+          particles.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: randRange(.24, .78), maxLife: .78, size: randRange(1.4, 4.4), color });
+        }
+        if (particles.length > 600) particles.splice(0, particles.length - 600);
+      }
+
+      function initAudio() {
+        if (audioContext) { if (audioContext.state === 'suspended') audioContext.resume(); return; }
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        try {
+          audioContext = new AudioCtor();
+          masterGain = audioContext.createGain(); masterGain.gain.value = muted ? 0 : .7; masterGain.connect(audioContext.destination);
+          if (audioContext.state === 'suspended') audioContext.resume();
+          startMusic();
+        } catch (error) { audioContext = null; }
+      }
+
+      function tone(frequency, duration, type = 'sine', volume = .08, endFrequency = null, destination = masterGain) {
+        if (!audioContext || !destination || muted) return;
+        const now = audioContext.currentTime;
+        const osc = audioContext.createOscillator(); const gain = audioContext.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(Math.max(35, frequency), now);
+        if (endFrequency) osc.frequency.exponentialRampToValueAtTime(Math.max(35, endFrequency), now + duration);
+        gain.gain.setValueAtTime(.0001, now); gain.gain.exponentialRampToValueAtTime(Math.max(.0002, volume), now + Math.min(.025, duration * .18));
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        osc.connect(gain); gain.connect(destination); osc.start(now); osc.stop(now + duration + .03);
+      }
+
+      function startMusic() {
+        if (!audioContext || musicTimer) return;
+        const scale = [196, 220, 261.63, 293.66, 329.63, 392];
+        musicTimer = window.setInterval(() => {
+          if (!audioContext || muted || !game.started || game.paused || game.result) return;
+          const step = musicBeat++ % 12;
+          const base = [0, 2, 4, 1, 3, 5, 2, 4, 0, 3, 1, 4][step];
+          tone(scale[base] * (step % 4 === 0 ? .5 : 1), step % 4 === 0 ? .7 : .42, step % 3 === 0 ? 'triangle' : 'sine', step % 4 === 0 ? .045 : .022);
+          if (step % 3 === 0) tone(scale[(base + 2) % scale.length] * 2, .17, 'sine', .015);
+        }, 560);
+      }
+
+      function playSfx(name) {
+        if (!audioContext || muted) return;
+        const now = performance.now();
+        if (name === 'shot' && now - lastFireSound < 105) return;
+        lastFireSound = now;
+        if (name === 'build') { tone(320, .12, 'triangle', .06, 510); tone(540, .2, 'sine', .045); }
+        else if (name === 'upgrade') { tone(392, .15, 'triangle', .06); tone(523, .2, 'triangle', .07); tone(659, .26, 'sine', .07); }
+        else if (name === 'sell') tone(260, .18, 'triangle', .045, 145);
+        else if (name === 'select') tone(520, .065, 'sine', .023, 620);
+        else if (name === 'wave') { tone(220, .3, 'triangle', .08, 330); tone(440, .38, 'sine', .07); }
+        else if (name === 'win') { tone(392, .22, 'triangle', .07); tone(523, .24, 'triangle', .07); tone(659, .32, 'sine', .08); tone(784, .42, 'sine', .06); }
+        else if (name === 'loss') { tone(220, .4, 'sawtooth', .055, 125); tone(147, .58, 'triangle', .05, 95); }
+        else if (name === 'error') tone(165, .1, 'square', .025, 115);
+        else if (name === 'power') { tone(280, .18, 'sawtooth', .045, 680); tone(540, .26, 'sine', .055); }
+        else if (name === 'impact') { tone(120, .08, 'triangle', .025, 78); }
+        else if (name === 'shot') tone(260 + Math.random() * 190, .055, 'triangle', .018, 165);
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        if (!audioContext && !muted) initAudio();
+        if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : .7, audioContext.currentTime, .03);
+        document.getElementById('muteButton').setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
+        document.getElementById('soundGlyph').innerHTML = muted
+          ? '<path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+          : '<path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9c1.7 1.7 1.7 4.3 0 6m2.5-8.5c3.1 3.1 3.1 7.9 0 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>';
+      }
+
+      function spawnEnemy(typeKey, wave) {
+        const def = enemyDefs[typeKey];
+        const scale = 1 + (wave - 1) * .18;
+        const difficulty = game.difficulty || difficulties.normal;
+        const maxHp = Math.round(def.hp * scale * difficulty.hp);
+        const p = pointAtPathDistance(0);
+        const stormTime = Math.min(game.sandstormTimer, 8);
+        enemies.push({
+          id: Math.random() * 1000000, type: typeKey, def, x: p.x, y: p.y, angle: p.angle, distance: 0, progress: 0,
+          hp: maxHp, maxHp, speed: def.speed * difficulty.speed * (1 + (wave - 1) * .012), reward: def.reward,
+          slowTimer: stormTime, slowFactor: stormTime > 0 ? .52 : 1, poisonTimer: 0, poisonDps: 0, shield: typeKey === 'scarab' ? Math.round(maxHp * .12) : 0, dead: false
+        });
+      }
+
+      function chooseEnemyType(index, wave) {
+        if (wave >= 5 && index % 11 === 9) return 'brute';
+        if (wave >= 3 && index % 7 === 4) return 'wraith';
+        if (wave >= 2 && index % 5 === 2) return 'scarab';
+        if (index % 4 === 1) return 'raider';
+        return 'runner';
+      }
+
+      function startWave() {
+        if (!game.started || game.paused || game.result || game.waveInProgress || game.wave >= MAX_WAVES) return;
+        game.wave++;
+        const count = Math.max(6, Math.round((7 + game.wave * 2) * game.difficulty.count));
+        game.spawnRemaining = count; game.spawnIndex = 0; game.spawnTimer = .15; game.waveInProgress = true;
+        document.getElementById('canvasHint').hidden = true;
+        playSfx('wave'); updateHUD();
+        showToast(`بدأت الموجة ${fmt(game.wave)} · استعدوا يا حراس`);
+      }
+
+      function finishWave() {
+        game.waveInProgress = false;
+        const bonus = Math.floor((88 + game.wave * 22) * game.difficulty.reward * (game.goldRushTimer > 0 ? 2 : 1));
+        game.gold += bonus; game.waveBonus = bonus;
+        showToast(`انتهت الموجة ${fmt(game.wave)} · مكافأة ${fmt(bonus)} ذهب`);
+        playSfx('upgrade'); updateHUD();
+        if (game.wave >= MAX_WAVES) finishGame(true);
+      }
+
+      function startCampaign() {
+        if (!difficultyChoice) return;
+        game = createGame();
+        game.started = true; game.difficultyKey = difficultyChoice; game.difficulty = difficulties[difficultyChoice];
+        game.gold = game.difficulty.gold; game.lives = game.difficulty.lives; game.gateMax = game.difficulty.lives;
+        game.powerCooldowns = Object.create(null); game.speed = 1;
+        enemies = []; towers = []; projectiles = []; particles = []; effects = []; guardian = null;
+        selectedBuild = null; selectedTowerId = null; nextTowerId = 1; shake = 0;
+        lastPowerSignature = '';
+        document.getElementById('modalLayer').hidden = true;
+        document.getElementById('canvasHint').hidden = false;
+        initAudio(); updateHUD(); updatePowerButtons(); drawMiniMap();
+        showToast(`بدأت حملة الصعوبة ${game.difficulty.label} · ابنِ دفاعاتك قبل إطلاق الموجة`);
+      }
+
+      function restartCampaign() {
+        if (!game.difficultyKey) return;
+        difficultyChoice = game.difficultyKey;
+        const key = difficultyChoice;
+        game = createGame(); game.started = true; game.difficultyKey = key; game.difficulty = difficulties[key];
+        game.gold = game.difficulty.gold; game.lives = game.difficulty.lives; game.gateMax = game.difficulty.lives;
+        enemies = []; towers = []; projectiles = []; particles = []; effects = []; guardian = null; selectedBuild = null; selectedTowerId = null; nextTowerId = 1; shake = 0; lastPowerSignature = '';
+        document.getElementById('modalLayer').hidden = true; document.getElementById('canvasHint').hidden = false;
+        initAudio(); updateHUD(); updatePowerButtons(); drawMiniMap();
+        showToast('حملة جديدة بانتظار حراستك');
+      }
+
+      function finishGame(won) {
+        if (game.result) return;
+        game.result = won ? 'win' : 'loss'; game.paused = false; game.waveInProgress = false;
+        selectedBuild = null; selectedTowerId = null;
+        document.getElementById('resultKicker').textContent = won ? 'انتصرت حراسة وادي النيل' : 'سقطت بوابة الكرنك';
+        document.getElementById('resultTitle').textContent = won ? 'انتصار الحراس' : 'انكسرت الدفاعات';
+        document.getElementById('resultCopy').textContent = won
+          ? 'اجتزت الموجات الاثنتي عشرة، وتراجعت جيوش الغزاة عن الوادي. سيبقى إرث مصر في أمان بفضل حراستك.'
+          : `بلغ الزحف بوابة الكرنك بعد ${fmt(game.wave)} موجة. أعد ترتيب الأبراج والقدرات، فالوادي ينتظر حارساً جديداً.`;
+        document.getElementById('resultMark').innerHTML = won
+          ? iconSvg('shield', '#f0ce75', 38)
+          : '<svg viewBox="0 0 40 40" fill="none"><path d="M20 4 35 32H5L20 4Z" stroke="#e59b6e" stroke-width="2"/><path d="M20 14v9m0 4h.01" stroke="#f5d1a2" stroke-width="2.7" stroke-linecap="round"/></svg>';
+        document.getElementById('resultWaves').textContent = fmt(game.wave);
+        document.getElementById('resultKills').textContent = fmt(game.kills);
+        document.getElementById('resultGold').textContent = fmt(game.gold);
+        document.getElementById('introDialog').hidden = true;
+        document.getElementById('helpDialog').hidden = true;
+        document.getElementById('resultDialog').hidden = false;
+        document.getElementById('modalLayer').hidden = false;
+        playSfx(won ? 'win' : 'loss'); updateHUD(); updatePowerButtons();
+      }
+
+      function chooseCluster(radius = 235) {
+        const live = enemies.filter(e => !e.dead);
+        if (!live.length) return pointAtPathDistance(pathLength * .55);
+        let best = live[0]; let bestScore = -Infinity;
+        for (const candidate of live) {
+          let score = 0;
+          for (const other of live) if (dist(candidate.x, candidate.y, other.x, other.y) < radius) score += 1;
+          score += candidate.progress * .4;
+          if (score > bestScore) { bestScore = score; best = candidate; }
+        }
+        const group = live.filter(e => dist(best.x, best.y, e.x, e.y) < radius * .72);
+        return { x: group.reduce((sum, e) => sum + e.x, 0) / group.length, y: group.reduce((sum, e) => sum + e.y, 0) / group.length };
+      }
+
+      function areaDamage(x, y, radius, amount, color, options = {}) {
+        let hits = 0;
+        for (const enemy of enemies) {
+          if (!enemy.dead && dist(x, y, enemy.x, enemy.y) <= radius) {
+            applyDamage(enemy, amount, options); hits++;
+          }
+        }
+        effects.push({ type: 'blast', x, y, color, maxRadius: radius, life: .52, duration: .52 });
+        burst(x, y, color, 31, 180);
+        if (hits) playSfx('impact');
+        return hits;
+      }
+
+      function activatePower(key) {
+        const def = powerDefs.find(p => p.key === key);
+        if (!def || !game.started || game.paused || game.result || (game.powerCooldowns[key] || 0) > 0) return;
+        const needsTargets = ['airstrike', 'freezeAll', 'nuke', 'massLightning', 'guardian'].includes(key);
+        if (needsTargets && !enemies.some(enemy => !enemy.dead)) { showToast('احتفظ بهذه القدرة حتى تصل الموجة إلى ساحة القتال'); return; }
+        if (key === 'heal' && game.lives >= game.gateMax) { showToast('بوابة الكرنك في كامل صحتها'); return; }
+        game.powerCooldowns[key] = def.cooldown;
+        const target = chooseCluster(key === 'nuke' ? 300 : 230);
+        if (key === 'airstrike') {
+          areaDamage(target.x, target.y, 170, 133 + game.wave * 4, '#ff9b61');
+          effects.push({ type: 'ring', x: target.x, y: target.y, radius: 195, color: '#ffd284', life: .75, duration: .75 });
+        } else if (key === 'sandstorm') {
+          game.sandstormTimer = 10;
+          enemies.forEach(e => { if (!e.dead) { e.slowTimer = Math.max(e.slowTimer, 8); e.slowFactor = .52; } });
+          effects.push({ type: 'aura', x: target.x, y: target.y, radius: 260, color: 'rgba(215,171,91,.5)', life: .8, duration: .8 });
+        } else if (key === 'freezeAll') {
+          enemies.forEach(e => { if (!e.dead) { e.slowTimer = Math.max(e.slowTimer, 4.2); e.slowFactor = .08; effects.push({ type: 'ring', x: e.x, y: e.y, radius: 34, color: '#a5f5ff', life: .55, duration: .55 }); } });
+          effects.push({ type: 'aura', x: target.x, y: target.y, radius: 300, color: 'rgba(88,202,234,.28)', life: .65, duration: .65 });
+        } else if (key === 'nuke') {
+          game.flashTimer = .5; shake = Math.max(shake, 5);
+          areaDamage(target.x, target.y, 255, 265 + game.wave * 7, '#ff7047');
+          effects.push({ type: 'ring', x: target.x, y: target.y, radius: 350, color: '#f8cf82', life: 1.05, duration: 1.05 });
+        } else if (key === 'heal') {
+          const restored = Math.min(game.gateMax - game.lives, 6);
+          game.lives += restored;
+          const gate = pathPoints[pathPoints.length - 1];
+          effects.push({ type: 'aura', x: gate.x - 25, y: gate.y - 5, radius: 105, color: 'rgba(117,225,145,.7)', life: 1.1, duration: 1.1 });
+          burst(gate.x - 25, gate.y - 5, '#8dedaa', 35, 100);
+          showToast(restored ? `استعادت البوابة ${fmt(restored)} نقاط حيوية` : 'البوابة في كامل صحتها');
+        } else if (key === 'goldRush') {
+          game.goldRushTimer = 17; game.gold += 135;
+          burst(target.x, target.y, '#f5d46f', 34, 145);
+          showToast('مضاعفة الذهب مفعّلة ١٧ ثانية، ومكافأة فورية ١٣٥ ذهب');
+        } else if (key === 'massLightning') {
+          const live = enemies.filter(e => !e.dead).sort((a, b) => b.progress - a.progress);
+          const chainPoints = [{ x: target.x, y: target.y }];
+          for (const enemy of live) {
+            if (chainPoints.length >= 11) break;
+            if (dist(enemy.x, enemy.y, target.x, target.y) < 680 || chainPoints.length < 3) {
+              applyDamage(enemy, 62 + game.wave * 2, {}); chainPoints.push({ x: enemy.x, y: enemy.y });
+            }
+          }
+          effects.push({ type: 'chain', points: chainPoints, life: .43, duration: .43 });
+        } else if (key === 'slowTime') {
+          game.slowTimer = 8.5; effects.push({ type: 'aura', x: target.x, y: target.y, radius: 280, color: 'rgba(130,151,239,.32)', life: .8, duration: .8 });
+          showToast('الزمن يتباطأ ٨ ثوانٍ ونصف');
+        } else if (key === 'shield') {
+          game.shieldTimer = 18;
+          const gate = pathPoints[pathPoints.length - 1]; effects.push({ type: 'aura', x: gate.x - 25, y: gate.y - 5, radius: 116, color: 'rgba(93,207,233,.55)', life: .9, duration: .9 });
+          showToast('درع البوابة يحميها من الاختراق لمدة ١٨ ثانية');
+        } else if (key === 'guardian') {
+          guardian = { x: target.x, y: target.y, timer: 13, attackTimer: .15 };
+          effects.push({ type: 'ring', x: target.x, y: target.y, radius: 78, color: '#f2d28b', life: .8, duration: .8 });
+          showToast('حارس عملاق انضم إلى المعركة لمدة ١٣ ثانية');
+        }
+        playSfx('power'); updateHUD(); updatePowerButtons();
+      }
+
+      function findTarget(tower, range) {
+        let best = null;
+        for (const enemy of enemies) {
+          if (enemy.dead || dist(tower.x, tower.y, enemy.x, enemy.y) > range) continue;
+          if (!best || enemy.progress > best.progress) best = enemy;
+        }
+        return best;
+      }
+
+      function applyDamage(enemy, damage, options = {}) {
+        if (!enemy || enemy.dead) return;
+        let total = damage;
+        if (enemy.shield > 0) {
+          const absorbed = Math.min(enemy.shield, total); enemy.shield -= absorbed; total -= absorbed;
+          if (absorbed > 0) burst(enemy.x, enemy.y, '#a8e4f2', 4, 38);
+        }
+        enemy.hp -= total;
+        if (options.slow) { enemy.slowTimer = Math.max(enemy.slowTimer, options.slow); enemy.slowFactor = options.slowFactor || .46; }
+        if (options.poison) { enemy.poisonTimer = Math.max(enemy.poisonTimer, options.poison.duration); enemy.poisonDps = Math.max(enemy.poisonDps, options.poison.dps); }
+        if (enemy.hp <= 0) {
+          enemy.dead = true; game.kills++;
+          const rewardMult = (game.difficulty ? game.difficulty.reward : 1) * (game.goldRushTimer > 0 ? 2 : 1);
+          game.gold += Math.max(1, Math.floor(enemy.def.reward * rewardMult));
+          burst(enemy.x, enemy.y, enemy.def.color, enemy.type === 'brute' ? 23 : 12, enemy.type === 'brute' ? 116 : 78);
+          effects.push({ type: 'smoke', x: enemy.x, y: enemy.y, radius: enemy.def.radius * 1.2, color: 'rgba(75,66,52,.8)', life: .7, duration: .7 });
+        }
+      }
+
+      function spawnProjectile(tower, target, stats) {
+        const dx = target.x - tower.x; const dy = target.y - tower.y;
+        const magnitude = Math.hypot(dx, dy) || 1;
+        const def = tower.def;
+        projectiles.push({
+          x: tower.x + dx / magnitude * 18, y: tower.y + dy / magnitude * 18, startX: tower.x, startY: tower.y,
+          target, lastX: target.x, lastY: target.y, vx: dx / magnitude, vy: dy / magnitude, speed: def.speed || 500,
+          damage: stats.damage, mode: def.mode, color: def.color, aoe: def.aoe || 0,
+          slow: def.slow || 0, progress: 0, duration: Math.max(.28, dist(tower.x, tower.y, target.x, target.y) / (def.speed || 500)),
+          life: 1
+        });
+      }
+
+      function chainAttack(tower, target, damage) {
+        const chain = [target]; let current = target;
+        for (let i = 0; i < 2; i++) {
+          let next = null; let nearest = 106;
+          for (const enemy of enemies) {
+            if (enemy.dead || chain.includes(enemy)) continue;
+            const d = dist(current.x, current.y, enemy.x, enemy.y);
+            if (d < nearest) { nearest = d; next = enemy; }
+          }
+          if (!next) break;
+          chain.push(next); current = next;
+        }
+        const points = [{ x: tower.x, y: tower.y }];
+        chain.forEach((enemy, index) => { applyDamage(enemy, damage * (index === 0 ? 1 : .66), {}); points.push({ x: enemy.x, y: enemy.y }); });
+        effects.push({ type: 'chain', points, life: .34, duration: .34 });
+      }
+
+      function fireTower(tower, target, stats) {
+        tower.aim = Math.atan2(target.y - tower.y, target.x - tower.x);
+        const mode = tower.def.mode;
+        tower.cooldown = stats.rate;
+        if (mode === 'beam' || mode === 'solar') {
+          applyDamage(target, stats.damage, {});
+          effects.push({ type: 'beam', x1: tower.x, y1: tower.y, x2: target.x, y2: target.y, color: tower.def.color, width: mode === 'solar' ? 4.2 : 2.4, life: .16, duration: .16 });
+          burst(target.x, target.y, tower.def.color, 4, 43);
+          playSfx('shot');
+        } else if (mode === 'chain') {
+          chainAttack(tower, target, stats.damage); playSfx('shot');
+        } else if (mode === 'poison') {
+          spawnProjectile(tower, target, stats); playSfx('shot');
+        } else if (mode === 'frost') {
+          const projectile = { mode, x: tower.x, y: tower.y, startX: tower.x, startY: tower.y, target, lastX: target.x, lastY: target.y, speed: 560, damage: stats.damage, color: tower.def.color, slow: tower.def.slow, progress: 0, duration: Math.max(.12, dist(tower.x, tower.y, target.x, target.y) / 560), life: 1 };
+          projectiles.push(projectile); playSfx('shot');
+        } else {
+          spawnProjectile(tower, target, stats); playSfx('shot');
+        }
+      }
+
+      function damageGate() {
+        if (game.shieldTimer > 0) {
+          const gate = pathPoints[pathPoints.length - 1];
+          effects.push({ type: 'ring', x: gate.x - 25, y: gate.y - 5, radius: 95, color: '#7cd9e8', life: .6, duration: .6 });
+          playSfx('impact'); showToast('درع البوابة صدّ ضربة الزحف'); return;
+        }
+        game.lives = Math.max(0, game.lives - 1); game.escaped++;
+        shake = Math.min(12, shake + 6);
+        const gate = pathPoints[pathPoints.length - 1]; burst(gate.x - 26, gate.y - 4, '#e86b4f', 14, 75);
+        playSfx('impact'); updateHUD();
+        if (game.lives <= 0) finishGame(false);
+      }
+
+      function updateEnemy(enemy, dt) {
+        if (enemy.dead) return;
+        if (enemy.poisonTimer > 0) {
+          enemy.poisonTimer -= dt;
+          applyDamage(enemy, enemy.poisonDps * dt, {});
+        }
+        if (enemy.dead) return;
+        if (enemy.slowTimer > 0) enemy.slowTimer = Math.max(0, enemy.slowTimer - dt);
+        else enemy.slowFactor = 1;
+        const speedMod = enemy.slowTimer > 0 ? enemy.slowFactor : 1;
+        enemy.distance += enemy.speed * speedMod * dt;
+        enemy.progress = enemy.distance / pathLength;
+        if (enemy.distance >= pathLength) {
+          enemy.dead = true; damageGate(); return;
+        }
+        const p = pointAtPathDistance(enemy.distance);
+        enemy.x = p.x; enemy.y = p.y; enemy.angle = p.angle;
+      }
+
+      function updateProjectiles(dt) {
+        for (const projectile of projectiles) {
+          const target = projectile.target;
+          const targetX = target && !target.dead ? target.x : projectile.lastX;
+          const targetY = target && !target.dead ? target.y : projectile.lastY;
+          projectile.lastX = targetX; projectile.lastY = targetY;
+          if (projectile.mode === 'mortar') {
+            projectile.progress += dt / projectile.duration;
+            projectile.x = lerp(projectile.startX, targetX, clamp(projectile.progress, 0, 1));
+            projectile.y = lerp(projectile.startY, targetY, clamp(projectile.progress, 0, 1));
+            if (projectile.progress >= 1) {
+              areaDamage(targetX, targetY, projectile.aoe, projectile.damage, projectile.color);
+              projectiles.splice(projectiles.indexOf(projectile), 1);
+            }
+          } else {
+            const dx = targetX - projectile.x; const dy = targetY - projectile.y; const d = Math.hypot(dx, dy) || 1;
+            projectile.vx = dx / d; projectile.vy = dy / d;
+            const step = projectile.speed * dt;
+            if (d <= step + 9) {
+              if (projectile.aoe) areaDamage(targetX, targetY, projectile.aoe, projectile.damage, projectile.color);
+              else if (target && !target.dead) {
+                const options = {};
+                if (projectile.mode === 'frost') { options.slow = projectile.slow; options.slowFactor = .42; }
+                if (projectile.mode === 'poison') options.poison = { duration: 2.8, dps: Math.max(7, projectile.damage * .75) };
+                applyDamage(target, projectile.damage, options); burst(targetX, targetY, projectile.color, 7, 65);
+              }
+              projectiles.splice(projectiles.indexOf(projectile), 1);
+            } else {
+              projectile.x += projectile.vx * step; projectile.y += projectile.vy * step; projectile.life = .18;
+            }
+          }
+        }
+      }
+
+      function updateTowers(dt) {
+        for (const tower of towers) {
+          tower.cooldown -= dt;
+          const stats = towerStats(tower);
+          if (tower.def.mode === 'trap') {
+            if (tower.cooldown <= 0) {
+              const caught = enemies.filter(e => !e.dead && dist(tower.x, tower.y, e.x, e.y) < 64);
+              if (caught.length) {
+                tower.cooldown = stats.rate;
+                areaDamage(tower.x, tower.y, tower.def.aoe, stats.damage, tower.def.color);
+                effects.push({ type: 'ring', x: tower.x, y: tower.y, radius: 88, color: '#a1f2cb', life: .42, duration: .42 });
+              }
+            }
+            continue;
+          }
+          if (tower.cooldown > 0) continue;
+          const target = findTarget(tower, stats.range);
+          if (target) fireTower(tower, target, stats);
+        }
+      }
+
+      function updateGuardian(dt) {
+        if (!guardian) return;
+        guardian.timer -= dt; guardian.attackTimer -= dt;
+        if (guardian.timer <= 0) {
+          burst(guardian.x, guardian.y, '#e5c27b', 22, 112); guardian = null; return;
+        }
+        const target = enemies.filter(e => !e.dead && dist(e.x, e.y, guardian.x, guardian.y) < 300).sort((a, b) => b.progress - a.progress)[0];
+        if (target && guardian.attackTimer <= 0) {
+          guardian.attackTimer = .72; applyDamage(target, 48 + game.wave * 2, {});
+          effects.push({ type: 'beam', x1: guardian.x + 22, y1: guardian.y - 20, x2: target.x, y2: target.y, color: '#f0d179', width: 3.2, life: .2, duration: .2 });
+          burst(target.x, target.y, '#eed487', 7, 69);
+        }
+      }
+
+      function updateSimulation(realDt) {
+        if (!game.started || game.paused || game.result) return;
+        for (const power of powerDefs) game.powerCooldowns[power.key] = Math.max(0, (game.powerCooldowns[power.key] || 0) - realDt);
+        game.slowTimer = Math.max(0, game.slowTimer - realDt);
+        game.goldRushTimer = Math.max(0, game.goldRushTimer - realDt);
+        game.shieldTimer = Math.max(0, game.shieldTimer - realDt);
+        game.sandstormTimer = Math.max(0, game.sandstormTimer - realDt);
+        game.flashTimer = Math.max(0, game.flashTimer - realDt);
+        const step = realDt * game.speed * (game.slowTimer > 0 ? .36 : 1);
+        game.elapsed += step;
+        if (game.waveInProgress && game.spawnRemaining > 0) {
+          game.spawnTimer -= step;
+          while (game.spawnTimer <= 0 && game.spawnRemaining > 0) {
+            spawnEnemy(chooseEnemyType(game.spawnIndex, game.wave), game.wave);
+            game.spawnRemaining--; game.spawnIndex++;
+            const gap = Math.max(.34, .91 - game.wave * .025) / game.difficulty.speed;
+            game.spawnTimer += gap;
+          }
+        }
+        for (const enemy of enemies) updateEnemy(enemy, step);
+        enemies = enemies.filter(enemy => !enemy.dead);
+        updateTowers(step); updateProjectiles(step); updateGuardian(step);
+        if (game.sandstormTimer > 0 && Math.random() < .15) {
+          const p = chooseCluster(300); particles.push({ x: p.x + randRange(-110, 110), y: p.y + randRange(-110, 110), vx: randRange(-70, 70), vy: randRange(-45, 45), life: .7, maxLife: .7, size: randRange(5, 15), color: 'rgba(216,177,111,.32)' });
+        }
+        for (const effect of effects) effect.life -= step;
+        effects = effects.filter(effect => effect.life > 0);
+        for (const particle of particles) {
+          particle.life -= step; particle.x += particle.vx * step; particle.y += particle.vy * step;
+          particle.vx *= Math.max(0, 1 - step * 2.2); particle.vy *= Math.max(0, 1 - step * 2.2); particle.vy += 24 * step;
+        }
+        particles = particles.filter(particle => particle.life > 0);
+        shake = Math.max(0, shake - realDt * 24);
+        if (game.waveInProgress && game.spawnRemaining <= 0 && enemies.length === 0 && projectiles.length === 0) finishWave();
+      }
+
+      function updatePointer(event) {
+        const rect = gameCanvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+
+      function beginGesture(event) {
+        if (event.button !== undefined && event.button !== 0 && event.pointerType !== 'touch') return;
+        event.preventDefault();
+        gameCanvas.setPointerCapture?.(event.pointerId);
+        const p = updatePointer(event); pointerMap.set(event.pointerId, { x: p.x, y: p.y, type: event.pointerType });
+        if (pointerMap.size === 1) gesture = { id: event.pointerId, startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, startCamX: camera.x, startCamY: camera.y, moved: false, pinch: false };
+        else if (pointerMap.size >= 2) {
+          const values = [...pointerMap.values()]; const a = values[0]; const b = values[1];
+          const mx = (a.x + b.x) / 2; const my = (a.y + b.y) / 2;
+          gesture = { pinch: true, dist: dist(a.x, a.y, b.x, b.y), zoom: camera.zoom, anchor: screenToWorld(mx, my), midpointX: mx, midpointY: my, moved: true };
+        }
+      }
+
+      function moveGesture(event) {
+        const p = updatePointer(event);
+        mouse.x = p.x; mouse.y = p.y; mouse.inside = true;
+        const wp = screenToWorld(p.x, p.y); mouse.worldX = wp.x; mouse.worldY = wp.y;
+        if (!pointerMap.has(event.pointerId)) return;
+        pointerMap.set(event.pointerId, { x: p.x, y: p.y, type: event.pointerType });
+        if (pointerMap.size >= 2 && gesture && gesture.pinch) {
+          const values = [...pointerMap.values()]; const a = values[0]; const b = values[1];
+          const mx = (a.x + b.x) / 2; const my = (a.y + b.y) / 2;
+          const ratio = dist(a.x, a.y, b.x, b.y) / Math.max(1, gesture.dist);
+          camera.zoom = clamp(gesture.zoom * ratio, .38, 1.45);
+          camera.x = gesture.anchor.x - mx / camera.zoom; camera.y = gesture.anchor.y - my / camera.zoom; clampCamera();
+          return;
+        }
+        if (gesture && !gesture.pinch && gesture.id === event.pointerId) {
+          const dx = p.x - gesture.startX; const dy = p.y - gesture.startY;
+          if (Math.hypot(dx, dy) > 5) {
+            gesture.moved = true; gameCanvas.classList.add('is-dragging');
+            camera.x = gesture.startCamX - dx / camera.zoom; camera.y = gesture.startCamY - dy / camera.zoom; clampCamera();
+          }
+        }
+      }
+
+      function endGesture(event) {
+        const wasPinch = gesture && gesture.pinch;
+        const current = gesture;
+        pointerMap.delete(event.pointerId);
+        if (current && !current.moved && !current.pinch && current.id === event.pointerId) {
+          const p = updatePointer(event); const world = screenToWorld(p.x, p.y); handleWorldClick(world.x, world.y);
+        }
+        gameCanvas.classList.remove('is-dragging');
+        if (pointerMap.size === 1 && wasPinch) {
+          const [id, p] = [...pointerMap.entries()][0];
+          gesture = { id, startX: p.x, startY: p.y, startCamX: camera.x, startCamY: camera.y, moved: true, pinch: false };
+        } else if (pointerMap.size === 0) gesture = null;
+      }
+
+      function handleMiniMapPointer(event) {
+        event.preventDefault();
+        const rect = miniCanvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width * MAP_W;
+        const y = (event.clientY - rect.top) / rect.height * MAP_H;
+        moveCameraTo(x, y);
+      }
+
+      function showModal(dialog) {
+        document.getElementById('introDialog').hidden = true;
+        document.getElementById('helpDialog').hidden = true;
+        document.getElementById('resultDialog').hidden = true;
+        dialog.hidden = false; document.getElementById('modalLayer').hidden = false;
+      }
+
+      let resumeAfterHelp = false;
+      function openHelpDialog() {
+        resumeAfterHelp = game.started && !game.paused && !game.result;
+        if (resumeAfterHelp) { game.paused = true; updateHUD(); updatePowerButtons(); }
+        showModal(document.getElementById('helpDialog'));
+      }
+
+      function closeHelpDialog() {
+        document.getElementById('helpDialog').hidden = true;
+        if (game.result) document.getElementById('resultDialog').hidden = false;
+        else document.getElementById('modalLayer').hidden = true;
+        if (resumeAfterHelp && !game.result) { game.paused = false; updateHUD(); updatePowerButtons(); }
+        resumeAfterHelp = false;
+      }
+
+      function setPaused() {
+        if (!game.started || game.result) return;
+        game.paused = !game.paused;
+        if (!game.paused) initAudio();
+        updateHUD(); updatePowerButtons();
+      }
+
+      document.querySelectorAll('[data-difficulty]').forEach(button => {
+        button.addEventListener('click', () => {
+          difficultyChoice = button.dataset.difficulty;
+          document.querySelectorAll('[data-difficulty]').forEach(other => {
+            const selected = other === button; other.classList.toggle('selected', selected); other.setAttribute('aria-pressed', String(selected));
+          });
+          const start = document.getElementById('startCampaignButton');
+          start.disabled = false; start.textContent = `ابدأ الحملة · ${difficulties[difficultyChoice].label}`;
+        });
+      });
+
+      document.getElementById('startCampaignButton').addEventListener('click', startCampaign);
+      document.getElementById('startWaveButton').addEventListener('click', startWave);
+      document.getElementById('pauseButton').addEventListener('click', setPaused);
+      document.getElementById('speedButton').addEventListener('click', () => {
+        if (!game.started || game.result) return;
+        const speeds = [1, 1.5, 2]; game.speed = speeds[(speeds.indexOf(game.speed) + 1) % speeds.length]; updateHUD();
+      });
+      document.getElementById('muteButton').addEventListener('click', toggleMute);
+      document.getElementById('helpButton').addEventListener('click', openHelpDialog);
+      document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', closeHelpDialog));
+      document.getElementById('upgradeButton').addEventListener('click', upgradeSelectedTower);
+      document.getElementById('sellButton').addEventListener('click', sellSelectedTower);
+      document.getElementById('replayButton').addEventListener('click', restartCampaign);
+      document.getElementById('changeDifficultyButton').addEventListener('click', () => {
+        game = createGame(); enemies = []; towers = []; projectiles = []; particles = []; effects = []; guardian = null;
+        selectedBuild = null; selectedTowerId = null; difficultyChoice = null; lastPowerSignature = '';
+        document.querySelectorAll('[data-difficulty]').forEach(button => { button.classList.remove('selected'); button.setAttribute('aria-pressed', 'false'); });
+        const start = document.getElementById('startCampaignButton'); start.disabled = true; start.textContent = 'اختر الصعوبة للبدء';
+        showModal(document.getElementById('introDialog')); updateHUD(); updatePowerButtons();
+      });
+      document.getElementById('zoomInButton').addEventListener('click', () => setZoom(camera.zoom * 1.16));
+      document.getElementById('zoomOutButton').addEventListener('click', () => setZoom(camera.zoom / 1.16));
+      document.getElementById('homeCameraButton').addEventListener('click', () => moveCameraTo(1450, 920));
+      gameCanvas.addEventListener('pointerdown', beginGesture);
+      gameCanvas.addEventListener('pointermove', moveGesture);
+      gameCanvas.addEventListener('pointerup', endGesture);
+      gameCanvas.addEventListener('pointercancel', endGesture);
+      gameCanvas.addEventListener('pointerleave', event => { if (pointerMap.size === 0) mouse.inside = false; });
+      gameCanvas.addEventListener('wheel', event => {
+        event.preventDefault(); const p = updatePointer(event);
+        setZoom(camera.zoom * (event.deltaY < 0 ? 1.1 : .91), p.x, p.y);
+      }, { passive: false });
+      miniCanvas.addEventListener('pointerdown', handleMiniMapPointer);
+      miniCanvas.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); moveCameraTo(MAP_W / 2, MAP_H / 2); }
+      });
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          if (!document.getElementById('helpDialog').hidden) {
+            closeHelpDialog();
+          } else if (selectedBuild) { selectedBuild = null; updateDock(); }
+          else if (selectedTowerId) { selectedTowerId = null; updateSelectionPanel(); }
+        }
+        if (event.code === 'Space' && game.started && document.getElementById('modalLayer').hidden) { event.preventDefault(); setPaused(); }
+        if (event.key === '+' || event.key === '=') setZoom(camera.zoom * 1.12);
+        if (event.key === '-') setZoom(camera.zoom / 1.12);
+      });
+
+      function frame(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min(.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now; ambientTime = now / 1000;
+        updateSimulation(dt);
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) document.getElementById('toast').classList.remove('visible');
+        }
+        if (now - lastUiTime > 140) {
+          lastUiTime = now; updateHUD(); updatePowerButtons(); drawMiniMap();
+        }
+        drawScene(ambientTime);
+        requestAnimationFrame(frame);
+      }
+
+      buildToolbars();
+      worldBackground = createWorldBackground();
+      resizeCanvas();
+      updateHUD(); updatePowerButtons();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
