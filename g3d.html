@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حراس الآثار — GUARDIANS OF ANTIQUITIES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#e6c37a; --gold2:#f5dfa9; --ink:#f2e8d2; --ink2:#bdb49c; --muted:#8f8a76;
+    --panel:linear-gradient(180deg,rgba(23,20,14,.96),rgba(11,10,7,.97));
+    --line:rgba(214,178,106,.34);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0b0906;color:var(--ink);
+    font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;overscroll-behavior:none;
+    -webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none}
+  #app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:6px;
+    padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  /* ---------- hud ---------- */
+  .hud{flex:none;display:flex;align-items:center;gap:6px;justify-content:space-between}
+  .stats{display:flex;gap:6px}
+  .stat{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:800;
+    background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .stat b{font-variant-numeric:tabular-nums}
+  .stat.lives{color:#ffb0a0}.stat.gold{color:var(--gold2)}.stat.wave{color:#bcd6e6}
+  .brand{font-family:'Tajawal',sans-serif;font-weight:800;font-size:15px;color:var(--gold2);letter-spacing:.3px}
+  .brand small{display:block;font-size:8px;letter-spacing:.22em;color:#a08d5e;font-weight:700;direction:ltr}
+  .actions{display:flex;gap:5px}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;
+    font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,#e2b65c,#a97a2c);border-color:#f6dda0;color:#241703}
+  /* ---------- stage ---------- */
+  .stage{position:relative;flex:1 1 auto;min-height:0;border-radius:12px;overflow:hidden;
+    border:1px solid rgba(214,178,106,.22);background:#120e08}
+  #game{display:block;width:100%;height:100%;touch-action:none}
+  /* ---------- dock ---------- */
+  .dock{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .tw{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px;border-radius:9px;
+    background:var(--panel);border:1px solid rgba(214,178,106,.22);cursor:pointer;min-height:62px}
+  .tw i{width:22px;height:22px;border-radius:6px;display:block;box-shadow:0 0 10px currentColor}
+  .tw .nm{font-size:9.5px;font-weight:800;color:#e7dcc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tw .pr{font-size:9.5px;font-weight:800;color:var(--gold)}
+  @media (max-width:520px){
+    .brand{display:none}
+    .stat{font-size:12px;padding:5px 8px}
+    .tw{min-height:56px}
+    .tw .nm{font-size:8.5px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <div class="stats">
+      <span class="stat lives">♥ <b id="uiLives">20</b></span>
+      <span class="stat gold">◆ <b id="uiGold">780</b></span>
+      <span class="stat wave">الموجة <b id="uiWave">0</b>/12</span>
+    </div>
+    <div class="brand">حراس الآثار<small>GUARDIANS OF ANTIQUITIES</small></div>
+    <div class="actions"><button class="btn primary" id="btnWave">ابدأ الموجة</button></div>
+  </header>
+  <main class="stage"><canvas id="game"></canvas></main>
+  <footer class="dock" id="dock"></footer>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= data kept from the Arabic build ================= */
+const TOWERS = [
+  { key:'hmg',     name:'مدفع رشاش',        cost:120, color:'#e8aa45', air:'both'  },
+  { key:'laser',   name:'ليزر حراري',       cost:175, color:'#64d7d1', air:'both'  },
+  { key:'mortar',  name:'مدفعية ثقيلة',     cost:260, color:'#c48757', air:'ground'},
+  { key:'mlrs',    name:'راجمة صواريخ',     cost:230, color:'#ed684f', air:'ground'},
+  { key:'smoke',   name:'ستارة دخان',       cost:150, color:'#9aa3a8', air:'ground'},
+  { key:'flame',   name:'قاذف لهب',         cost:145, color:'#f08a3c', air:'ground'},
+  { key:'sniper',  name:'برج قناصة',        cost:205, color:'#db6d9d', air:'ground'},
+  { key:'aaLight', name:'مضاد طيران خفيف',  cost:190, color:'#7fb8e8', air:'air'   },
+  { key:'aaHeavy', name:'بطارية ثقيلة',     cost:285, color:'#f0d06d', air:'air'   },
+  { key:'mine',    name:'حقل ألغام',        cost:95,  color:'#54c7a4', air:'ground'}
+];
+const dock = document.getElementById('dock');
+dock.innerHTML = TOWERS.map(t => `<button class="tw" data-tower="${t.key}"><i style="color:${t.color};background:${t.color}"></i><span class="nm">${t.name}</span><span class="pr">${t.cost} ◆</span></button>`).join('');
+
+/* ================= renderer / scene ================= */
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const HAZE = new THREE.Color(0xd9a878);
+scene.fog = new THREE.Fog(HAZE, 70, 185);
+
+const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 400);
+const CAM_TARGET = new THREE.Vector3(-6, 2, 10);
+function placeCamera(){
+  // ~56° above the horizon, looking along the road toward the monument
+  const dist = 96, pitch = THREE.MathUtils.degToRad(52);
+  camera.position.set(
+    CAM_TARGET.x + Math.sin(0.42) * dist * Math.cos(pitch),
+    CAM_TARGET.y + Math.sin(pitch) * dist,
+    CAM_TARGET.z + Math.cos(0.42) * dist * Math.cos(pitch)
+  );
+  camera.lookAt(CAM_TARGET);
+}
+placeCamera();
+
+/* ================= sky ================= */
+(function sky(){
+  const geo = new THREE.SphereGeometry(220, 32, 16);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite:false,
+    uniforms:{ top:{value:new THREE.Color(0x1d3a63)}, mid:{value:new THREE.Color(0xb9773c)}, bot:{value:new THREE.Color(0xf0d3a2)} },
+    vertexShader:`varying float h; void main(){ vec4 wp = modelMatrix*vec4(position,1.0); h = normalize(wp.xyz).y; gl_Position = projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader:`varying float h; uniform vec3 top, mid, bot;
+      void main(){ float t = clamp(h*1.15+0.12, 0.0, 1.0);
+        vec3 c = mix(bot, mid, smoothstep(0.0,0.42,t));
+        c = mix(c, top, smoothstep(0.42,0.95,t));
+        gl_FragColor = vec4(c,1.0); }`
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+})();
+
+/* ================= lights: one warm sun + haze ================= */
+const sun = new THREE.DirectionalLight(0xffe0b0, 3.1);
+sun.position.set(-38, 46, 26);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 180;
+sun.shadow.camera.left = -58; sun.shadow.camera.right = 58;
+sun.shadow.camera.top = 58; sun.shadow.camera.bottom = -58;
+sun.shadow.bias = -0.0009;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbcd2e8, 0x8a6a3e, 0.85));
+const bounce = new THREE.DirectionalLight(0xffb877, 0.35);
+bounce.position.set(30, 8, -25); scene.add(bounce);
+
+/* ================= terrain with relief ================= */
+function hash(x, z){ const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, z){
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+const RIVER_Z = -14;
+function terrainH(x, z){
+  let h = 0;
+  h += Math.sin(x * 0.055) * 3.4 + Math.cos(z * 0.048) * 2.8;          // broad dunes
+  h += Math.sin(x * 0.13 + z * 0.09) * 1.5;
+  h += vnoise(x * 0.14, z * 0.14) * 3.6;
+  h += vnoise(x * 0.42, z * 0.42) * 0.55;
+  // river channel carved across the map
+  const dRiver = Math.abs(z - RIVER_Z - Math.sin(x * 0.07) * 5);
+  if (dRiver < 9) h -= (1 - dRiver / 9) * 4.2;
+  // flatten the village shelf where towers stand
+  const shelf = Math.exp(-((x * x) / 1500 + (z * z) / 900));
+  h = h * (1 - shelf * 0.55) - shelf * 0.15;
+  return h;
+}
+const SIZE = 430, SEG = 250;
+const groundGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+groundGeo.rotateX(-Math.PI / 2);
+{
+  const pos = groundGeo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const cSand = new THREE.Color(0xc9a878), cDark = new THREE.Color(0x8f7248), cBank = new THREE.Color(0x7f6a44), cWet = new THREE.Color(0x6d6a4a);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const h = terrainH(x, z);
+    pos.setY(i, h);
+    const dRiver = Math.abs(z - RIVER_Z - Math.sin(x * 0.07) * 5);
+    let c = cSand.clone().lerp(cDark, Math.min(1, Math.max(0, (vnoise(x * 0.09, z * 0.09) - 0.35) * 1.5)));
+    if (dRiver < 11) c.lerp(cBank, 1 - dRiver / 11);
+    if (dRiver < 7.5) c.lerp(cWet, 1 - dRiver / 7.5);
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  groundGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  groundGeo.computeVertexNormals();
+}
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.97, metalness:0.02 }));
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* water in the canal */
+{
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, 22, 1, 1),
+    new THREE.MeshStandardMaterial({ color:0x2f6f7d, roughness:0.18, metalness:0.45, transparent:true, opacity:0.9 }));
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, -2.6, RIVER_Z);
+  scene.add(water);
+}
+
+/* ================= road carved into the terrain ================= */
+const ROAD_PTS = [
+  [-52, 34], [-34, 26], [-20, 12], [-6, 4], [6, -2], [18, -4], [28, 4], [34, 16], [28, 28], [16, 34]
+];
+const curve = new THREE.CatmullRomCurve3(ROAD_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+{
+  const N = 300, W = 4.3;
+  const verts = [], cols = [], idx = [];
+  const cDirt = new THREE.Color(0xb99a6a), cEdge = new THREE.Color(0x7d5f3e);
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const p = curve.getPoint(t), tan = curve.getTangent(t);
+    const nx = -tan.z, nz = tan.x;
+    for (const side of [-1, 1]) {
+      const x = p.x + nx * W * side, z = p.z + nz * W * side;
+      verts.push(x, terrainH(x, z) + 0.08, z);
+      const c = side === 0 ? cEdge : cDirt;
+      cols.push(c.r, c.g, c.b);
+    }
+    if (i < N) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.99, metalness:0.0 }));
+  road.receiveShadow = true;
+  scene.add(road);
+}
+
+/* ================= rocks ================= */
+{
+  const rockMat = new THREE.MeshStandardMaterial({ color:0x8a7658, roughness:0.95, metalness:0.05, flatShading:true });
+  const rnd = (() => { let s = 1337; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  for (let i = 0; i < 34; i++) {
+    const x = (rnd() - 0.5) * 120, z = (rnd() - 0.5) * 110;
+    if (Math.abs(z - RIVER_Z) < 12) continue;
+    const s = 0.7 + rnd() * 2.6;
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), rockMat);
+    m.position.set(x, terrainH(x, z) + s * 0.45, z);
+    m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+    m.scale.y = 0.6 + rnd() * 0.5;
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+  }
+}
+
+/* ================= ten guardians: distinct silhouettes with real height ================= */
+const metal = (hex, rough) => new THREE.MeshStandardMaterial({ color:hex, roughness:rough, metalness:0.72 });
+const glowMat = hex => new THREE.MeshStandardMaterial({ color:hex, emissive:new THREE.Color(hex), emissiveIntensity:1.5, roughness:0.4, metalness:0.3 });
+function buildTower(key, color){
+  const g = new THREE.Group();
+  let variantScale = 1;
+  if (key === 'aaLight') { key = 'aa'; variantScale = 0.78; }
+  else if (key === 'aaHeavy') { key = 'aa'; variantScale = 1.22; }
+  const stone = metal(0x9b8a6e, 0.82), dark = metal(0x4a4136, 0.7), gold = metal(0xc9a15c, 0.35);
+  const lit = glowMat(color);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.6, 0.7, 10), stone);
+  base.position.y = 0.35; g.add(base);
+  const put = (m, x, y, z, rx, ry, rz) => { m.position.set(x, y, z); if (rx||ry||rz) m.rotation.set(rx||0, ry||0, rz||0); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  switch (key) {
+    case 'hmg': {                          // sandbag ring, tripod, twin barrels
+      for (let i = 0; i < 7; i++) {
+        const a2 = i * Math.PI * 2 / 7;
+        put(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 0.5), metal(0xb9a077, 0.95)), Math.cos(a2) * 1.15, 0.55, Math.sin(a2) * 1.15, 0, -a2, 0);
+      }
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 8), dark), 0, 1.05, 0);
+      put(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.6), dark), 0, 1.5, 0);
+      for (const s2 of [-0.18, 0.18]) put(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 8), gold), s2, 1.55, 0.85, Math.PI / 2, 0, 0);
+      put(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.3), lit), 0, 1.72, -0.1);
+      break; }
+    case 'sniper': {                       // two-storey nest with a long barrel
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), stone), 0, 1.45, 0);
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.3, 1.15), metal(0x6d6353, 0.7)), 0, 2.85, 0);
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 2.4, 8), gold), 0, 3.25, 1.0, Math.PI / 2.1, 0, 0);
+      put(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.34), lit), 0, 3.6, 0.35);
+      break; }
+    case 'mortar': {                       // baseplate and a steep tube
+      put(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.45, 0.35, 14), dark), 0, 0.55, 0);
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 1.9, 10), metal(0x5c5346, 0.6)), 0, 1.55, -0.1, -0.5, 0, 0);
+      put(new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 8, 16), gold), 0, 0.95, 0.35, Math.PI / 2.6, 0, 0);
+      put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.5), lit), 0, 0.9, -0.85);
+      break; }
+    case 'mlrs': {                         // truck bed with a box launcher
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 1.3), metal(0x4e5a48, 0.7)), 0, 0.95, 0);
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 1.2), metal(0x596a52, 0.65)), 0, 1.8, -0.1, -0.32, 0, 0);
+      for (let r2 = 0; r2 < 2; r2++) for (let c2 = 0; c2 < 3; c2++)
+        put(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 8), lit), -0.45 + c2 * 0.45, 2.15 + r2 * 0.05, 0.55 - r2 * 0.4, Math.PI / 2 - 0.32, 0, 0);
+      for (const s2 of [-0.85, 0.85]) for (const z2 of [-0.5, 0.5])
+        put(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.24, 10), dark), s2, 0.35, z2, 0, 0, Math.PI / 2);
+      break; }
+    case 'laser': {                        // emitter block, lens, cooling fins
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.5), metal(0x5b6668, 0.55)), 0, 1.25, 0);
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.6, 14), metal(0x77828a, 0.45)), 0, 2.35, 0);
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 18), lit), 0, 3.2, 0);
+      for (let i = 0; i < 5; i++) put(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.5), gold), 0, 1.5 + i * 0.28, 0.9);
+      break; }
+    case 'tesla': {                        // coil stack with a top sphere
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.15, 1.2, 12), metal(0x4b4a55, 0.6)), 0, 1.2, 0);
+      for (let i = 0; i < 5; i++) put(new THREE.Mesh(new THREE.TorusGeometry(0.75 - i * 0.08, 0.08, 8, 18), i % 2 ? gold : lit), 0, 1.95 + i * 0.42, 0, Math.PI / 2, 0, 0);
+      put(new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 12), lit), 0, 4.25, 0);
+      break; }
+    case 'flame': {                        // fuel tanks and a nozzle
+      for (const s2 of [-0.6, 0.6]) put(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.5, 12), metal(0x8a5a3a, 0.6)), s2, 1.25, -0.25);
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 1.0), dark), 0, 0.75, 0.1);
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.5, 8), gold), 0, 1.35, 0.95, Math.PI / 2.2, 0, 0);
+      put(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lit), 0, 1.72, 1.55);
+      break; }
+    case 'drone': {                        // landing pad, arms, hovering drone
+      put(new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.4, 0.3, 6), metal(0x4a4f42, 0.8)), 0, 0.5, 0);
+      for (let i = 0; i < 4; i++) {
+        const a2 = i * Math.PI / 2 + Math.PI / 4;
+        put(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 1.1), gold), Math.cos(a2) * 0.5, 0.68, Math.sin(a2) * 0.5, 0, -a2, 0);
+      }
+      const drone = new THREE.Group();
+      drone.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 0.7), metal(0x6f7566, 0.5)));
+      for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+        const m2 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 12), lit);
+        m2.position.set(dx, 0.12, dz); drone.add(m2);
+      }
+      drone.position.set(0, 2.5, 0); drone.traverse(m2 => { m2.castShadow = true; });
+      g.add(drone);
+      g.userData.drone = drone;
+      break; }
+    case 'aa': {                           // radar dish and missile tubes
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.5), metal(0x5c6552, 0.65)), 0, 1.1, 0);
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.0, 8), dark), 0, 1.95, 0);
+      const dish = put(new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2.6), gold), 0, 2.55, 0, -0.9, 0, 0);
+      dish.material.side = THREE.DoubleSide;
+      for (const [dx, dz] of [[-0.45, 0.35], [0.45, 0.35], [-0.45, -0.35], [0.45, -0.35]])
+        put(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 8), lit), dx, 1.75, dz, -0.25, 0, 0);
+      break; }
+    case 'smoke': {                        // smoke generator: canister bank + rising plume
+      put(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 1.3), metal(0x5a6066, 0.75)), 0, 0.9, 0);
+      for (let i = 0; i < 3; i++) put(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.5, 12), metal(0x8b939a, 0.6)), -0.55 + i * 0.55, 1.75, -0.1);
+      for (let i = 0; i < 3; i++) put(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 8), gold), -0.55 + i * 0.55, 2.55, -0.1);
+      for (let i = 0; i < 4; i++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.55 + i * 0.18, 12, 10),
+          new THREE.MeshStandardMaterial({ color:0xcfd4d6, roughness:1, metalness:0, transparent:true, opacity:0.34 - i * 0.06 }));
+        puff.position.set(Math.sin(i * 1.7) * 0.3, 3.0 + i * 0.62, Math.cos(i * 1.3) * 0.3);
+        g.add(puff);
+      }
+      break; }
+    default: {                             // minefield: low disc with prongs
+      put(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.35, 0.28, 16), metal(0x4d5248, 0.85)), 0, 0.4, 0);
+      for (let i = 0; i < 8; i++) {
+        const a2 = i * Math.PI / 4;
+        put(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 5), lit), Math.cos(a2) * 0.95, 0.7, Math.sin(a2) * 0.95);
+      }
+      put(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), lit), 0, 0.75, 0);
+    }
+  }
+  g.scale.setScalar(1.6 * variantScale);
+  return g;
+}
+/* place the ten along the road, alternating sides */
+TOWERS.forEach((t, i) => {
+  const tt = 0.07 + i * 0.093;
+  const p = curve.getPoint(tt), tan = curve.getTangent(tt);
+  const nx = -tan.z, nz = tan.x, side = i % 2 ? 1 : -1, off = 5.4;
+  const x = p.x + nx * off * side, z = p.z + nz * off * side;
+  const g = buildTower(t.key, t.color);
+  g.position.set(x, terrainH(x, z), z);
+  g.rotation.y = Math.atan2(tan.x, tan.z) + (side > 0 ? -0.4 : 0.4);
+  scene.add(g);
+});
+
+/* ================= the monument you defend ================= */
+{
+  const monument = new THREE.Group();
+  const stone = metal(0xbfae8e, 0.8);
+  const p1 = new THREE.Mesh(new THREE.ConeGeometry(6.5, 9, 4), stone); p1.position.y = 4.5; p1.rotation.y = Math.PI / 4;
+  const p2 = new THREE.Mesh(new THREE.ConeGeometry(3.6, 5.2, 4), stone); p2.position.set(6.2, 2.6, 1.6); p2.rotation.y = Math.PI / 4;
+  const gate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.2, 2.2), stone); gate.position.set(-4.5, 2.1, 2.4);
+  [p1, p2, gate].forEach(m => { m.castShadow = true; m.receiveShadow = true; monument.add(m); });
+  const end = curve.getPoint(1);
+  monument.position.set(end.x + 2, terrainH(end.x + 2, end.z + 3), end.z + 3);
+  scene.add(monument);
+}
+
+/* ================= resize + render ================= */
+function resize(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  const w = Math.max(200, r.width), h = Math.max(200, r.height);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', () => setTimeout(resize, 60));
+resize();
+
+const drones = [];
+scene.traverse(o => { if (o.userData && o.userData.drone) drones.push(o.userData.drone); });
+const clock = new THREE.Clock();
+function frame(){
+  const t = clock.getElapsedTime();
+  for (const d of drones) { d.position.y = 2.5 + Math.sin(t * 1.6) * 0.12; d.rotation.y = t * 0.5; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__ok = true;
+</script>
+</body>
+</html>
