@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -35,7 +35,7 @@ body{
   flex-direction:column;
   max-width:760px;
   margin:0 auto;
-  padding:calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));
+  padding:calc(5px + env(safe-area-inset-top)) 6px calc(5px + env(safe-area-inset-bottom));
   gap:7px;
 }
 .hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -51,6 +51,7 @@ body{
 .stat.gold{color:var(--gold)}
 .stat.wave{color:#a9b8cc}
 .controls{display:flex;gap:5px;flex:none}
+#btnAb{display:none}
 button{
   font-family:inherit;color:var(--text);background:var(--panel);
   border:1px solid var(--line);border-radius:11px;
@@ -87,13 +88,13 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .card .rows{display:flex;flex-direction:column;gap:8px}
 .card .best{font-size:12px;color:var(--muted);margin:0 0 12px}
 .card .best b{color:var(--gold)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px;min-height:104px}
 .waveRow{display:flex;align-items:center;gap:8px;margin-bottom:7px}
 .waveRow[hidden]{display:none}
 .waveStatus{flex:1;font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.3}
 .waveRow button{flex:none;font-size:12.5px;padding:8px 10px}
 .row{display:flex;flex-direction:row;direction:ltr;gap:6px;flex:1 1 auto;min-height:0;align-items:center}
-.abilities{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;width:76px;flex:none;align-self:stretch;align-content:center}
+.abilities{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;width:66px;flex:none;align-self:stretch;align-content:center}
 .abtn{position:relative;aspect-ratio:1/1;border-radius:9px;padding:0;display:flex;align-items:center;justify-content:center;
   background:var(--panel2);border:1px solid var(--line);font-size:0;overflow:hidden}
 .abtn svg{width:18px;height:18px}
@@ -120,6 +121,14 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sell{color:var(--danger,#f87171)}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0;text-align:center;padding:10px 6px}
+@media (max-width:640px){
+  .row{position:relative}
+  .abilities{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:6;display:none;
+    background:rgba(20,27,37,.97);border:1px solid var(--line);border-radius:12px;padding:4px;width:78px;
+    box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .abilities.open{display:grid}
+  #btnAb{display:inline-flex;align-items:center;justify-content:center}
+}
 @media (max-width:540px){
   .tbtn .nm{display:none}
   .tbtn .ico{width:19px;height:19px}
@@ -143,7 +152,8 @@ button.on{border-color:var(--accent);color:var(--accent)}
       <button id="btnSpeed" aria-label="Speed">1&times;</button>
       <button id="btnPause" aria-label="Pause">&#10074;&#10074;</button>
       <button id="btnSound" aria-label="Sound">&#128266;</button>
-      <button id="btnLang" aria-label="Language">&#1593;</button>
+      <button id="btnAb" aria-label="Abilities">&#9889;</button>
+      <button id="btnLang" aria-label="Language">EN</button>
     </div>
   </header>
   <div class="row">
@@ -192,9 +202,12 @@ var I18N = {
     towers: "أبراج", newBest: "أبعد موقع ليك لحد دلوقتي!",
     dual: "مدفع مزدوج", dualD: "طلقتين متوازيين في نفس الضربة، أرضي بس",
     obelisk: "مسلة", catapult: "منجنيق", sand: "عاصفة رمل", horus: "عين حورس", bow: "قوس", brazier: "مشعل",
+    spear: "رمح رع", watch: "برج مراقبة", quicksand: "رمال متحركة", net: "شبكة",
+    spearD: "رمح بيخترق صف الأعداء", watchD: "بيقوّي الأبراج اللي حواليه", quicksandD: "بيتحط على الطريق وبيبطّأ",
     obeliskD: "طلقات ضوء سريعة، بتوصل للمناطيد", catapultD: "قذائف بتنفجر بمساحة، أرضي بس",
     sandD: "بتبطّأ كل اللي حوالينها، حتى المناطيد", horusD: "شعاع بيتنقل بين الأعداء",
     bowD: "مدى بعيد، وبيتجاهل الدروع", brazierD: "بيحرق المجموعات، أرضي بس",
+    chief: "قائد العصابة", balloonboss: "المنطاد الكبير", burrower: "الحفار الجوفي", splitter: "عصابة بتتقسم",
     looter: "نهاب", runner: "مهرب سريع", digger: "حفار مدرّع", balloon: "منطاد اللصوص", swarm: "سارق صغير", bulldozer: "جرافة النهب",
     giza: "الجيزة", gizaSub: "الهرم وأبو الهول",
     karnak: "الكرنك", karnakSub: "بهو الأعمدة",
@@ -232,9 +245,12 @@ var I18N = {
     towers: "Guardians", newBest: "New furthest site!",
     dual: "Dual cannon", dualD: "Two parallel shots per volley, ground only",
     obelisk: "Obelisk", catapult: "Catapult", sand: "Sandstorm", horus: "Eye of Horus", bow: "Bow", brazier: "Brazier",
+    spear: "Spear of Ra", watch: "Watchtower", quicksand: "Quicksand", net: "Net",
+    spearD: "Pierces a line of raiders", watchD: "Boosts towers around it", quicksandD: "Sits on the road and slows",
     obeliskD: "Fast light shots, hits balloons", catapultD: "Blast damage, ground only",
     sandD: "Slows everything near it, air too", horusD: "Beam that jumps between raiders",
     bowD: "Long range, ignores armor", brazierD: "Burns groups, ground only",
+    chief: "Gang leader", balloonboss: "Great balloon", burrower: "Burrower", splitter: "Splitting gang",
     looter: "Looter", runner: "Smuggler", digger: "Armored digger", balloon: "Raider balloon", swarm: "Petty thief", bulldozer: "Looting bulldozer",
     giza: "Giza", gizaSub: "Pyramid and Sphinx",
     karnak: "Karnak", karnakSub: "Great hypostyle hall",
@@ -365,7 +381,11 @@ var ENEMIES = {
   digger:    { hp:330, speed:0.62, gold:17,  radius:0.34, color:"#9aa7b8", armor:7 },
   balloon:   { hp:95,  speed:0.95, gold:12,  radius:0.25, color:"#38bdf8", armor:0, air:true },
   swarm:     { hp:28,  speed:1.35, gold:4,   radius:0.16, color:"#a3e635", armor:0 },
-  bulldozer: { hp:900, speed:0.50, gold:120, radius:0.46, color:"#e11d48", armor:12, boss:true }
+  bulldozer:  { hp:900,  speed:0.50, gold:120, radius:0.46, color:"#e11d48", armor:12, boss:true, bossKind:"bulldozer" },
+  chief:      { hp:800,  speed:0.55, gold:130, radius:0.42, color:"#a855f7", armor:6,  boss:true, bossKind:"chief" },
+  balloonboss:{ hp:950,  speed:0.42, gold:140, radius:0.5,  color:"#0ea5e9", armor:2,  boss:true, bossKind:"balloonboss", air:true },
+  burrower:   { hp:1000, speed:0.52, gold:150, radius:0.44, color:"#84cc16", armor:10, boss:true, bossKind:"burrower" },
+  splitter:   { hp:1100, speed:0.48, gold:160, radius:0.45, color:"#f43f5e", armor:8,  boss:true, bossKind:"splitter" }
 };
 
 /* ============ waves ============ */
@@ -382,7 +402,10 @@ function buildWaves(){
     if (site >= 1) g.push({ type:"digger", count: 1 + site, gap: 1.25 });
     if (site >= 2 && local >= 1) g.push({ type:"balloon", count: 2 + site, gap: 1.0 });
     if (site >= 3) g.push({ type:"swarm", count: 8 + site * 2, gap: 0.2 });
-    if (local === 2) g.push({ type:"bulldozer", count: site >= 3 ? 2 : 1, gap: 2.2 });
+    if (local === 2) {
+      var bossType = ["bulldozer","chief","balloonboss","burrower","splitter"][site] || "bulldozer";
+      g.push({ type: bossType, count: site >= 3 ? 2 : 1, gap: 2.2 });
+    }
     out.push({
       groups: g,
       scale: 1 + i * 0.20 + i * i * 0.010,
@@ -914,7 +937,7 @@ function fireTower(tw, target, st){
 }
 
 function damage(e, amount, pierce){
-  if (!e.alive) return;
+  if (!e.alive || e.buried) return;
   var dmg = amount;
   if (!pierce && e.armor) dmg = Math.max(amount * 0.15, amount - e.armor);
   e.hp -= dmg;
@@ -927,6 +950,12 @@ function damage(e, amount, pierce){
     var p = enemyPos(e);
     state.texts.push({ x:p.x, y:p.y - 0.2, text:"+" + e.gold, t:0.8, max:0.8, color:"#f5c451" });
     for (var i = 0; i < (e.boss ? 26 : 7); i++) spark(p.x, p.y, e.color);
+    if (e.bossKind === "splitter") {
+      for (var sp3 = 0; sp3 < 2; sp3++) {
+        var kid = spawnEnemy("runner", 1 + state.waveIndex * 0.12);
+        kid.dist = Math.max(0, e.dist - 0.6 - sp3 * 0.4);
+      }
+    }
     if (e.boss) {
       state.shake = 14;
       state.rings.push({ x:p.x, y:p.y, r:1.4, t:0.7, max:0.7, color:e.color });
@@ -1065,6 +1094,37 @@ function update(dt){
       if (Math.random() < dt * 8) spark(enemyPos(e).x, enemyPos(e).y, "#fb923c");
       if (!e.alive) continue;
     }
+    if (e.bossKind === "chief") {
+      e.auraT = (e.auraT || 0) + dt;
+      if (e.auraT >= 1) {
+        e.auraT = 0;
+        var cp = enemyPos(e);
+        for (var m = 0; m < state.enemies.length; m++) {
+          var al = state.enemies[m];
+          if (!al.alive || al === e) continue;
+          var ap = enemyPos(al);
+          if (Math.hypot(ap.x - cp.x, ap.y - cp.y) <= 2.2) {
+            al.hp = Math.min(al.maxHp, al.hp + al.maxHp * 0.05);
+            state.parts.push({ x:ap.x, y:ap.y, vx:0, vy:-0.6, t:0.5, max:0.5, color:"#a855f7", size:2 });
+          }
+        }
+      }
+    }
+    if (e.bossKind === "balloonboss") {
+      e.spawnT = (e.spawnT || 0) + dt;
+      if (e.spawnT >= 6) {
+        e.spawnT = 0;
+        var bp = enemyPos(e);
+        var add = spawnEnemy("balloon", 1 + state.waveIndex * 0.1);
+        add.dist = Math.max(0, e.dist - 1.2);
+      }
+    }
+    if (e.bossKind === "burrower") {
+      e.burrowT = (e.burrowT || 0) + dt;
+      if (e.burrowT > 4 && !e.buried) { e.buried = true; e.burrowT = 0; }
+      else if (e.buried && e.burrowT > 1.8) { e.buried = false; e.burrowT = 0; }
+      if (e.buried) e.dist += e.speed * 1.6 * dt;
+    }
     if (e.stunT > 0) { e.stunT -= dt; continue; }
     if (e.slowT > 0) e.slowT -= dt;
     var mul = e.slowT > 0 ? (1 - e.slowAmt) : 1;
@@ -1177,7 +1237,13 @@ function loseGame(){
 var view = { size:600, cell:50 };
 function resizeCanvas(){
   var rect = canvas.getBoundingClientRect();
-  var size = Math.max(200, Math.round(rect.width || 600));
+  var stage = document.querySelector(".stage");
+  var hudEl = document.querySelector(".hud");
+  var panelEl = document.querySelector(".panel");
+  var chromeH = (hudEl ? hudEl.offsetHeight : 44) + (panelEl ? panelEl.offsetHeight : 110) + 46;
+  var availW = stage ? stage.clientWidth : rect.width;
+  var availH = window.innerHeight - chromeH;
+  var size = Math.max(200, Math.round(Math.min(availW || rect.width || 600, availH || 400)));
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   canvas.style.width = size + "px";
   canvas.style.height = size + "px";
@@ -1477,6 +1543,25 @@ function drawEnemy(e){
     ctx.beginPath(); ctx.moveTo(x, y - rad * 0.1); ctx.lineTo(x + rad * 0.4, y + rad * 0.55); ctx.stroke();
     ctx.fillStyle = "#6b4a2a";
     rr(x - rad * 0.35, y + rad * 0.6, rad * 0.7, rad * 0.55, 2); ctx.fill();
+  } else if (e.boss && e.type !== "bulldozer") {
+    var bk = e.bossKind;
+    ctx.globalAlpha = e.buried ? 0.25 : 1;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283);
+    ctx.fillStyle = e.color; ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 2; ctx.stroke();
+    if (bk === "chief") {
+      ctx.fillStyle = "#f5c451";
+      ctx.beginPath(); ctx.moveTo(x - rad * 0.7, y - rad * 0.2); ctx.lineTo(x, y - rad * 1.1); ctx.lineTo(x + rad * 0.7, y - rad * 0.2); ctx.closePath(); ctx.fill();
+    } else if (bk === "balloonboss") {
+      ctx.beginPath(); ctx.ellipse(x, y - rad * 1.1, rad * 0.9, rad * 1.1, 0, 0, 6.283); ctx.fillStyle = "#38bdf8"; ctx.fill();
+    } else if (bk === "burrower") {
+      ctx.strokeStyle = "#d9f99d"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, rad * 0.65, 0.4, 3.6); ctx.stroke();
+    } else {
+      ctx.strokeStyle = "#fecdd3"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, y - rad * 0.8); ctx.lineTo(x, y + rad * 0.8); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   } else if (e.type === "bulldozer") {
     ctx.fillStyle = "#2f3640";
     rr(x - rad, y - rad * 0.6, rad * 2, rad * 1.2, 4); ctx.fill();
@@ -1607,7 +1692,7 @@ function drawBossBar(){
   ctx.fillStyle = "#ffe4e6";
   ctx.font = "700 " + Math.round(cell * 0.26) + "px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(t("bulldozer"), S / 2, y - cell * 0.06);
+  ctx.fillText(t(b.bossKind === "bulldozer" ? "bulldozer" : b.bossKind), S / 2, y - cell * 0.06);
 }
 
 function draw(){
@@ -1649,7 +1734,8 @@ var els = {
   waveRow: document.getElementById("waveRow"),
   waveStatus: document.getElementById("waveStatus"),
   btnWave: document.getElementById("btnWave"),
-  abilities: document.getElementById("abilityBar")
+  abilities: document.getElementById("abilityBar"),
+  abBtn: document.getElementById("btnAb")
 };
 var overlayKind = null;
 
@@ -1758,6 +1844,7 @@ function renderPanel(){
   }
   html += '</div>';
   els.panelBody.innerHTML = html;
+  if (typeof resizeCanvas === "function") resizeCanvas();
 }
 
 function statsLine(){
@@ -1836,12 +1923,17 @@ els.panelBody.addEventListener("click", function(ev){
 
 els.btnWave.addEventListener("click", function(){ SFX.init(); callWaveEarly(); });
 
+if (els.abBtn) els.abBtn.addEventListener("click", function(){
+  SFX.init(); SFX.play("click");
+  els.abilities.classList.toggle("open");
+});
+
 els.abilities.addEventListener("click", function(ev){
   var b = ev.target.closest("button");
   if (!b) return;
   SFX.init();
   var id = b.getAttribute("data-ab");
-  if (id) useAbility(id);
+  if (id) { useAbility(id); els.abilities.classList.remove("open"); }
 });
 
 els.overlayCard.addEventListener("click", function(ev){
@@ -1939,21 +2031,6 @@ renderPanel();
 renderAbilities();
 showOverlay("start");
 requestAnimationFrame(frame);
-
-/* debug hook: used by the automated play-through test */
-window.__guardiansDebug = {
-  tick: function(dt){ update(dt); },
-  build: function(type, c, r){ return buildTower(type, c, r); },
-  gold: function(g){ state.gold = g; },
-  snapshot: function(){
-    return {
-      started: state.started, over: state.over, won: state.won, levelDone: state.levelDone,
-      lives: state.lives, gold: state.gold, wave: state.waveIndex, kills: state.kills,
-      towers: state.towers.length, enemies: state.enemies.length,
-      site: siteNow().id, overlay: overlayKind, speed: state.speed
-    };
-  }
-};
 
 })();
 </script>
