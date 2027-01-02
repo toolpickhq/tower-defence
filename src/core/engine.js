@@ -34,7 +34,7 @@ export class Engine {
     this.scene.fog = new THREE.Fog(0xd9a878, RENDER.fogNear, RENDER.fogFar);
 
     this.camera = new THREE.PerspectiveCamera(RENDER.cameraFov, 1, 0.5, 400);
-    this.cameraTarget = new THREE.Vector3(-2, 2.5, 6);
+    this.cameraTarget = new THREE.Vector3(-6, 2.5, 23);
     this.cameraZoom = 1;
     this.cameraPitch = THREE.MathUtils.degToRad(RENDER.cameraPitchDeg);
     this.cameraYaw = RENDER.cameraYaw;
@@ -91,6 +91,30 @@ export class Engine {
 
   zoomBy(factor) {
     return this.setZoom(this.cameraZoom * (factor > 0 ? 1 + RENDER.cameraZoom.step : 1 - RENDER.cameraZoom.step));
+  }
+
+  /**
+   * Kick the camera. The offset is applied on top of the framing every frame
+   * and fades out, so nothing else has to know about it.
+   */
+  shake(strength = 0.8, seconds = 0.6) {
+    const amp = Math.max(0, strength);
+    if (this._shake && this._shake.amp > amp) return;   // keep the bigger kick
+    this._shake = { t: seconds, dur: seconds, amp };
+  }
+
+  /** apply and decay the shake; call once per frame before rendering */
+  tickShake(dt) {
+    if (!this._shake) return;
+    const sh = this._shake;
+    sh.t -= dt;
+    this.placeCamera();
+    if (sh.t <= 0) { this._shake = null; return; }
+    const k = sh.t / sh.dur;
+    const a = sh.amp * k * k;
+    this.camera.position.x += (Math.random() - 0.5) * a;
+    this.camera.position.y += (Math.random() - 0.5) * a;
+    this.camera.position.z += (Math.random() - 0.5) * a;
   }
 
   setCameraTarget(x, y, z) {
