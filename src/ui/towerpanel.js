@@ -74,13 +74,15 @@ export class TowerPanel {
     head.appendChild(closeBtn);
     box.appendChild(head);
 
-    box.appendChild(el('div', 'twlevel', `${pips(t.level, TOWER_LEVELS.maxLevel)} <span>مستوى ${toArabicDigits(t.level)}</span>`));
+    box.appendChild(el('div', 'twlevel',
+      `<span class="pips">${pips(t.level, TOWER_LEVELS.maxLevel)}</span>`
+      + `<span class="lvl">مستوى <bdi dir="ltr">${toArabicDigits(t.level)}</bdi></span>`));
 
     const stats = el('div', 'twstats');
     const rows = [
-      ['ضرر', toArabicDigits(Math.round(t.damage))],
-      ['مدى', toArabicDigits(Math.round(t.range))],
-      ['فاصل النار', `${toArabicDigits(t.fireInterval.toFixed(2).replace('.', '٫'))} ث`],
+      ['ضرر', `<bdi dir="ltr">${toArabicDigits(Math.round(t.damage))}</bdi>`],
+      ['مدى', `<bdi dir="ltr">${toArabicDigits(Math.round(t.range))}</bdi>`],
+      ['طلقات/ث', `<bdi dir="ltr">${toArabicDigits(Math.round(1 / t.fireInterval))}</bdi>`],
     ];
     rows.forEach(([k, v]) => {
       const row = el('div', 'twrow');
@@ -91,14 +93,14 @@ export class TowerPanel {
     box.appendChild(stats);
 
     const up = el('button', `twbtn up${maxed ? ' maxed' : ''}${!maxed && !canAfford ? ' poor' : ''}`,
-      maxed ? 'أقصى مستوى' : `ترقية ◆ ${toArabicDigits(cost)}`);
+      maxed ? 'أقصى مستوى' : `ترقية ◆ <bdi dir="ltr">${toArabicDigits(cost)}</bdi>`);
     up.disabled = maxed;
     up.addEventListener('click', () => {
       if (this.handlers.onUpgrade) this.handlers.onUpgrade(this.tower);
     });
     box.appendChild(up);
 
-    const sell = el('button', 'twbtn sell', `بيع ◆ ${toArabicDigits(t.sellValue)}`);
+    const sell = el('button', 'twbtn sell', `بيع ◆ <bdi dir="ltr">${toArabicDigits(t.sellValue)}</bdi>`);
     sell.addEventListener('click', () => {
       if (this.handlers.onSell) this.handlers.onSell(this.tower);
     });
