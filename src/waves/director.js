@@ -67,6 +67,16 @@ export class WaveDirector {
     return queue.sort((a, b) => a.at - b.at);
   }
 
+  /** put the campaign back at the start of a wave (used when loading a save) */
+  resumeAt(waveIndex) {
+    this.waveIndex = Math.max(0, Math.min(this.totalWaves, Math.floor(waveIndex) || 0));
+    this.queue = [];
+    this.leakedThisWave = 0;
+    this.state = this.waveIndex >= this.totalWaves ? WAVE_STATE.IDLE : WAVE_STATE.COUNTDOWN;
+    this.countdown = WAVES.firstDelay;
+    return this.waveIndex;
+  }
+
   startWave() {
     if (this.state === WAVE_STATE.RUNNING) return false;
     if (this.isLastWave) return false;
