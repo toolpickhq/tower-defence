@@ -58,77 +58,82 @@ export function buildEnemyModel(key, S, bodyMat) {
   switch (key) {
     case 'runner': {
       // small, light, leaning forward with a crest along the back
-      body = part(GEO.capsule, bodyMat, 0, 0, 0, S, S * 0.92, S);
-      body.rotation.x = 0.18;
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 0.78, S * 0.8, S * 0.95);
+      body.rotation.x = 0.26;
       root.add(body);
-      root.add(part(GEO.cone, dark, 0, S * 0.5, -S * 0.42, S * 0.5, S * 0.7, S * 0.5, 0.5));
-      root.add(part(GEO.thin, dark, 0, S * 0.12, S * 0.42, S * 0.35, S * 0.5, S * 0.35));
+      // a long low crest makes a small arrow of a silhouette
+      root.add(part(GEO.cone, bodyMat, 0, S * 0.42, -S * 0.5, S * 0.4, S * 1.0, S * 0.4, 0.9));
+      root.add(part(GEO.thin, dark, 0, -S * 0.1, S * 0.5, S * 0.3, S * 0.4, S * 0.7));
       break;
     }
 
     case 'scarab': {
       // wide low shell with two horns at the front
-      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.15, S * 0.62, S * 1.05);
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.5, S * 0.5, S * 1.3);
       root.add(body);
-      root.add(part(GEO.shell, bodyMat, 0, S * 0.1, 0, S * 0.95, S * 0.42, S * 0.85));
-      root.add(part(GEO.horn, dark, -S * 0.26, S * 0.06, S * 0.5, S, S, S, -1.15));
-      root.add(part(GEO.horn, dark, S * 0.26, S * 0.06, S * 0.5, S, S, S, -1.15));
+      root.add(part(GEO.shell, bodyMat, 0, S * 0.06, 0, S * 1.3, S * 0.36, S * 1.15));
+      root.add(part(GEO.horn, bodyMat, -S * 0.34, S * 0.02, S * 0.72, S * 1.1, S * 1.1, S * 1.1, -1.25));
+      root.add(part(GEO.horn, bodyMat, S * 0.34, S * 0.02, S * 0.72, S * 1.1, S * 1.1, S * 1.1, -1.25));
       break;
     }
 
     case 'brute': {
       // heavy frame, broad shoulders, a crest on the helmet
-      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.05, S * 1.02, S * 1.05);
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.15, S * 1.05, S * 1.1);
       root.add(body);
-      root.add(part(GEO.box, dark, -S * 0.55, S * 0.34, 0, S * 1.1, S * 1.2, S * 1.2));
-      root.add(part(GEO.box, dark, S * 0.55, S * 0.34, 0, S * 1.1, S * 1.2, S * 1.2));
-      root.add(part(GEO.sphere, bodyMat, 0, S * 0.62, 0, S * 0.7, S * 0.6, S * 0.7));
-      root.add(part(GEO.spike, dark, 0, S * 0.92, 0, S, S * 1.4, S));
+      // broad shoulder blocks: a wide T from above
+      root.add(part(GEO.box, bodyMat, -S * 0.78, S * 0.3, 0, S * 1.5, S * 1.5, S * 1.4));
+      root.add(part(GEO.box, bodyMat, S * 0.78, S * 0.3, 0, S * 1.5, S * 1.5, S * 1.4));
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.66, 0, S * 0.66, S * 0.56, S * 0.66));
+      root.add(part(GEO.spike, bodyMat, 0, S * 1.0, 0, S * 1.2, S * 1.9, S * 1.2));
       break;
     }
 
     case 'wraith': {
       // no legs: a hooded cone that floats
-      body = part(GEO.hood, bodyMat, 0, 0, 0, S * 1.05, S * 1.15, S * 1.05);
+      // tall and narrow: a spear of a silhouette, unlike every other unit
+      body = part(GEO.hood, bodyMat, 0, 0, 0, S * 0.82, S * 1.6, S * 0.82);
       root.add(body);
-      root.add(part(GEO.sphere, bodyMat, 0, S * 0.42, 0, S * 0.55, S * 0.45, S * 0.55));
-      root.add(part(GEO.thin, dark, 0, -S * 0.2, S * 0.3, S * 0.9, S * 0.25, S * 0.25));
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.5, 0, S * 0.5, S * 0.4, S * 0.5));
+      root.add(part(GEO.spike, bodyMat, 0, S * 1.05, 0, S * 0.9, S * 1.6, S * 0.9));
       break;
     }
 
     case 'drone': {
       // four rotor arms around a small core
-      body = part(GEO.octa, bodyMat, 0, 0, 0, S, S, S);
+      body = part(GEO.octa, bodyMat, 0, 0, 0, S * 0.8, S * 0.8, S * 0.8);
       root.add(body);
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        const arm = part(GEO.thin, dark, Math.cos(a) * S * 0.6, S * 0.08, Math.sin(a) * S * 0.6, S * 0.9, S * 0.3, S * 0.3);
+        const arm = part(GEO.thin, bodyMat, Math.cos(a) * S * 0.9, S * 0.06, Math.sin(a) * S * 0.9, S * 1.5, S * 0.35, S * 0.35);
         arm.rotation.y = -a;
         root.add(arm);
-        root.add(part(GEO.disc, dark, Math.cos(a) * S * 1.0, S * 0.16, Math.sin(a) * S * 1.0, S * 0.7, S * 0.6, S * 0.7));
+        root.add(part(GEO.disc, bodyMat, Math.cos(a) * S * 1.5, S * 0.1, Math.sin(a) * S * 1.5, S * 1.1, S * 0.5, S * 1.1));
       }
       break;
     }
 
     case 'gunship': {
       // a long body, a tail boom and a main rotor
-      body = part(GEO.octa, bodyMat, 0, 0, 0, S * 1.1, S * 0.85, S * 1.25);
+      body = part(GEO.octa, bodyMat, 0, 0, 0, S * 1.15, S * 0.8, S * 1.35);
       root.add(body);
-      root.add(part(GEO.thin, dark, 0, 0, -S * 1.0, S * 0.5, S * 0.35, S * 1.6));
-      root.add(part(GEO.disc, dark, 0, S * 0.45, 0, S * 1.5, S * 0.8, S * 1.5));
-      root.add(part(GEO.box, dark, -S * 0.7, -S * 0.1, S * 0.15, S * 0.9, S * 0.5, S * 0.9));
-      root.add(part(GEO.box, dark, S * 0.7, -S * 0.1, S * 0.15, S * 0.9, S * 0.5, S * 0.9));
+      // long tail boom plus a wide rotor: a helicopter reads from above
+      root.add(part(GEO.thin, bodyMat, 0, 0, -S * 1.6, S * 0.6, S * 0.4, S * 2.6));
+      root.add(part(GEO.disc, bodyMat, 0, S * 0.5, 0, S * 2.2, S * 0.7, S * 2.2));
+      root.add(part(GEO.box, bodyMat, -S * 0.9, -S * 0.1, S * 0.2, S * 1.3, S * 0.45, S * 1.0));
+      root.add(part(GEO.box, bodyMat, S * 0.9, -S * 0.1, S * 0.2, S * 1.3, S * 0.45, S * 1.0));
       break;
     }
 
     default: {
       // raider: helmet, shoulder plates, a rifle across the chest
-      body = part(GEO.capsule, bodyMat, 0, 0, 0, S, S, S);
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S, S * 1.05, S);
       root.add(body);
-      root.add(part(GEO.sphere, bodyMat, 0, S * 0.58, 0, S * 0.62, S * 0.55, S * 0.62));
-      root.add(part(GEO.box, dark, -S * 0.44, S * 0.3, 0, S * 0.8, S * 0.9, S * 1.1));
-      root.add(part(GEO.box, dark, S * 0.44, S * 0.3, 0, S * 0.8, S * 0.9, S * 1.1));
-      root.add(part(GEO.thin, dark, 0, S * 0.05, S * 0.4, S * 1.05, S * 0.3, S * 0.3));
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.62, 0, S * 0.66, S * 0.58, S * 0.66));
+      root.add(part(GEO.box, bodyMat, -S * 0.5, S * 0.34, 0, S * 1.0, S * 1.0, S * 1.2));
+      root.add(part(GEO.box, bodyMat, S * 0.5, S * 0.34, 0, S * 1.0, S * 1.0, S * 1.2));
+      // a rifle poking forward: the human silhouette
+      root.add(part(GEO.thin, bodyMat, 0, S * 0.1, S * 0.62, S * 1.4, S * 0.32, S * 0.9));
       break;
     }
   }
