@@ -9,6 +9,7 @@ import { bus, EVENTS } from '../core/events.js';
 const DEFAULTS = {
   difficulty: 'normal',
   sound: true,
+  volume: 0.35,
   quality: 'high',
   arabicDigits: true,
 };
