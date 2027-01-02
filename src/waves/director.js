@@ -117,9 +117,6 @@ export class WaveDirector {
       const item = this.queue.shift();
       const ramp = 1 + (WAVES.hpRamp || 0) * (this.waveIndex - 1);
       const enemy = this.spawn(item.key, {
-        // a boss steps out a few paces past the gate: it is a tall unit and
-        // the gate sits in the top corner of the frame
-        progress: item.boss ? 0.09 : 0,
         hpScale: this.difficulty.hp * ramp,
         speedScale: this.difficulty.speed * Math.min(1.35, 1 + (WAVES.speedRamp || 0) * (this.waveIndex - 1)),
       });
