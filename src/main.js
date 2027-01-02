@@ -316,11 +316,32 @@ bus.on(EVENTS.ENEMY_DIED, ({ enemy }) => {
   const reward = Math.round(enemy.reward * (goldBoost.factor || 1));
   state.gold += reward;
   director.onEnemyKilled();
+
+  if (enemy.def && enemy.def.boss) {
+    // a boss death is the loudest thing in the run: bigger burst, the camera
+    // takes the hit, and the whole screen says what it paid
+    fx.explosion({ x: enemy.x, y: enemy.y + 1, z: enemy.z }, 9, 0xffb066);
+    fx.explosion({ x: enemy.x, y: enemy.y + 1.4, z: enemy.z }, 6, 0xff6a2a);
+    engine.shake(2.4, 1.0);
+    audio.explosion();
+    director.bossAlive = null;
+    ui.hideBoss();
+    ui.toast(`سقط ${enemy.def.name} · +${reward} ذهب`);
+    bus.emit(EVENTS.BOSS_DIED, { enemy, reward });
+  }
+});
+
+bus.on(EVENTS.BOSS_SPAWN, ({ enemy }) => {
+  ui.showBoss(enemy);
+  engine.shake(1.2, 0.7);
+  audio.waveStart();
+  ui.toast(`زعيم قادم: ${enemy.def.name}`);
 });
 
 bus.on(EVENTS.ENEMY_ESCAPED, ({ enemy }) => {
   fx.explosion({ x: enemy.x, y: enemy.y, z: enemy.z }, 2.2, 0xff6b4a);
   director.onEnemyLeaked();
+  if (enemy.def && enemy.def.boss) { director.bossAlive = null; ui.hideBoss(); }
   if (shield > 0) { shield--; return; }
   state.lives--;
   if (state.lives <= 0) endRun(false);
@@ -399,6 +420,7 @@ const loop = new Loop({
   },
   onRender: (dt) => {
     world.update(engine.camera);
+    engine.tickShake(dt);
     engine.render();
   },
 });
@@ -415,6 +437,7 @@ function syncUi() {
     affordable: (def) => state.gold >= def.cost,
   });
   ui.updateAbilities(abilities.list());
+  if (director.bossAlive && director.bossAlive.alive) ui.updateBoss(director.bossAlive);
   if (pickedTower) ui.updateTower(pickedTower, state.gold);
 }
 setInterval(syncUi, 150);
