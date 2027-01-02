@@ -41,6 +41,17 @@
   .ab.ready{border-color:var(--c);box-shadow:0 0 12px rgba(230,195,122,.22),0 0 0 1px var(--c) inset;color:#f0e6cc}
   .ab.ready .cd{color:#7bd1a3}
   .ab.locked{opacity:.45;cursor:not-allowed}
+  /* short screens: the ability rail collapses behind the القدرات button */
+  @media (max-height:560px){
+    .abilities{display:none}
+    .abilities.open{display:grid;position:absolute;left:6px;right:6px;top:52px;z-index:25;
+      padding:6px;border-radius:10px;background:linear-gradient(180deg,rgba(16,26,22,.99),rgba(8,14,12,.99));
+      border:1px solid rgba(214,178,106,.35);box-shadow:0 18px 40px rgba(0,0,0,.6)}
+    #app{position:relative}
+  }
+  @media (min-height:561px){
+    [data-ui="abToggle"]{display:none}
+  }
   @media (max-width:600px){
     .abilities{grid-template-columns:repeat(5,minmax(0,1fr))}
     .ab{min-height:40px}.ab .nm{font-size:7px}
@@ -78,6 +89,17 @@
   .endstats{display:flex;justify-content:center;gap:26px;margin:6px 0 4px}
   .endstats div{text-align:center}.endstats b{display:block;font-size:22px;color:#f0d38e}
   .endstats span{font-size:10px;color:#a49a80}
+  /* short screens: the ability rail collapses behind the القدرات button */
+  @media (max-height:560px){
+    .abilities{display:none}
+    .abilities.open{display:grid;position:absolute;left:6px;right:6px;top:52px;z-index:25;
+      padding:6px;border-radius:10px;background:linear-gradient(180deg,rgba(16,26,22,.99),rgba(8,14,12,.99));
+      border:1px solid rgba(214,178,106,.35);box-shadow:0 18px 40px rgba(0,0,0,.6)}
+    #app{position:relative}
+  }
+  @media (min-height:561px){
+    [data-ui="abToggle"]{display:none}
+  }
   @media (max-width:600px){
     .brand{display:none}
     .stat{font-size:12px;padding:5px 8px}
