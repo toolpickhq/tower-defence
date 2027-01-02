@@ -7,7 +7,7 @@
  */
 
 import * as THREE from 'three';
-import { ENEMIES } from '../core/config.js';
+import { ENEMIES, WORLD } from '../core/config.js';
 import { Enemy } from './unit.js';
 import { Rng } from '../core/math.js';
 import { StatusFx } from './statusfx.js';
@@ -26,10 +26,10 @@ export class EnemyManager {
       body: new THREE.CapsuleGeometry(0.42, 0.7, 4, 8),
       legs: new THREE.BoxGeometry(0.18, 0.5, 0.18),
       air: new THREE.OctahedronGeometry(0.55, 0),
-      bar: new THREE.PlaneGeometry(1, 0.12),
+      bar: new THREE.PlaneGeometry(1, 1),
     };
-    this._barBg = new THREE.MeshBasicMaterial({ color: 0x1b1208, transparent: true, opacity: 0.75, depthTest: false });
-    this._barFill = new THREE.MeshBasicMaterial({ color: 0x7fd68a, depthTest: false });
+    this._barBg = new THREE.MeshBasicMaterial({ color: 0x140d05, transparent: true, opacity: 0.85, depthTest: false, toneMapped: false });
+    this._barFill = new THREE.MeshBasicMaterial({ color: 0x86ef9a, depthTest: false, toneMapped: false, transparent: true });
     this._mats = new Map();
   }
 
@@ -50,9 +50,12 @@ export class EnemyManager {
     const def = ENEMIES[key];
     if (!def) return null;
     const enemy = new Enemy(def, opts);
-    const S = def.radius * 3.4;                      // units must read at play zoom
+    const S = def.radius * 4.3;                      // units must read at play zoom
     const mesh = new THREE.Group();
-    const body = new THREE.Mesh(def.air ? this._geo.air : this._geo.body, this.materialFor(key));
+    // own material per unit: status effects tint the body and must not leak
+    // across every other unit of the same type
+    const bodyMat = this.materialFor(key).clone();
+    const body = new THREE.Mesh(def.air ? this._geo.air : this._geo.body, bodyMat);
     body.castShadow = true;
     body.scale.setScalar(S);
     mesh.add(body);
@@ -74,21 +77,25 @@ export class EnemyManager {
     // health bar: background + fill, always facing the camera
     const bar = new THREE.Group();
     const bg = new THREE.Mesh(this._geo.bar, this._barBg);
-    bg.scale.set(S * 2.6, 1, 1);
+    bg.scale.set(S * 1.45, S * 0.3, 1);
+    bg.renderOrder = 4;
     const fill = new THREE.Mesh(this._geo.bar, this._barFill.clone());
-    fill.scale.set(S * 2.6, 1, 1);
-    fill.position.z = 0.01;
+    fill.scale.set(S * 1.45, S * 0.19, 1);
+    fill.position.z = 0.02;
+    fill.renderOrder = 6;
     bar.add(bg, fill);
-    bar.position.y = S * 1.5;
     bar.renderOrder = 5;
-    mesh.add(bar);
+    // the bar lives outside the spinning unit mesh so it can face the camera
+    // squarely; a child of the mesh inherits its yaw and ends up tilted
+    this.group.add(bar);
     enemy.bar = bar;
+    enemy.barLift = S * 1.3;
     enemy.barFill = fill;
 
-    enemy.statusFx = new StatusFx(S);
+    enemy.statusFx = new StatusFx(S, body, { host: this.group, camera: () => this._camera });
     mesh.add(enemy.statusFx.group);
 
-    mesh.position.set(0, def.air ? 4 : S * 0.9, 0);
+    mesh.position.set(0, def.air ? 4 : S * 0.9 + WORLD.roadLift, 0);
     enemy.mesh = mesh;
     this.group.add(mesh);
     this.list.push(enemy);
@@ -107,7 +114,8 @@ export class EnemyManager {
       e.update(dt, this.road);
       if (e.mesh) {
         const bob = e.air ? Math.sin(e.age * 3) * 0.15 : Math.abs(Math.sin(e.age * 9)) * 0.12;
-        const base = e.air ? 4 : (e.def.radius * 3.4) * 0.9;
+        // ground units stand on the road surface, which is lifted off the terrain
+        const base = e.air ? 4 : (e.def.radius * 4.3) * 0.9 + WORLD.roadLift;
         e.mesh.position.set(e.x, base + e.y + bob, e.z);
         e.mesh.rotation.y += dt * (e.air ? 1.4 : 1.8);
         if (e.legs) {
@@ -116,10 +124,12 @@ export class EnemyManager {
           e.legs[1].rotation.x = -swing;
         }
         if (e.bar) {
+          e.bar.position.set(e.x, base + e.y + bob + e.barLift, e.z);
           e.bar.quaternion.copy(this._camera ? this._camera.quaternion : e.bar.quaternion);
           const pct = Math.max(0, e.hp / e.maxHp);
-          e.barFill.scale.x = Math.max(0.001, e.def.radius * 3.4 * 2.6 * pct);
-          e.barFill.position.x = -(e.def.radius * 3.4 * 2.6) * (1 - pct) / 2;
+          const barW = e.def.radius * 4.3 * 1.45;
+          e.barFill.scale.x = Math.max(0.001, barW * pct);
+          e.barFill.position.x = -barW * (1 - pct) / 2;
           e.barFill.material.color.setHSL(0.33 * pct, 0.75, 0.55);
         }
         if (e.statusFx) e.statusFx.update(e, dt);
@@ -128,6 +138,9 @@ export class EnemyManager {
       if (e.dead || e.escaped) {
         if (e.mesh) {
           this.group.remove(e.mesh);
+          if (e.bar) this.group.remove(e.bar);
+          if (e.body && e.body.material) e.body.material.dispose();
+          if (e.barFill && e.barFill.material) e.barFill.material.dispose();
         }
         this.list.splice(i, 1);
       }
