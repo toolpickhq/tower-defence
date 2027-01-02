@@ -129,17 +129,30 @@ export function buildEnemyModel(key, S, bodyMat) {
     case 'boss_colossus':
     case 'boss_tyrant':
     case 'boss_king': {
-      // a boss has to be unmistakable from the top down: a broad plated frame
-      // with a shield on one side and a crest that stands above every unit
-      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.25, S * 1.1, S * 1.2);
+      // A boss has to be the thing you notice before the bar. Seen from 52°
+      // above, a wide slab reads as scenery, so this is built as a column:
+      // narrow torso, heavy skirt at the feet, a raised weapon arm and a
+      // crest that stands a full body above every raider's head.
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 0.74, S * 1.15, S * 0.8);
       root.add(body);
-      root.add(part(GEO.box, bodyMat, -S * 0.9, S * 0.28, 0, S * 1.7, S * 1.5, S * 1.5));
-      root.add(part(GEO.box, bodyMat, S * 0.9, S * 0.28, 0, S * 1.7, S * 1.5, S * 1.5));
-      root.add(part(GEO.sphere, bodyMat, 0, S * 0.72, 0, S * 0.8, S * 0.66, S * 0.8));
-      root.add(part(GEO.spike, bodyMat, -S * 0.34, S * 1.05, 0, S * 1.1, S * 2.0, S * 1.1));
-      root.add(part(GEO.spike, bodyMat, S * 0.34, S * 1.05, 0, S * 1.1, S * 2.0, S * 1.1));
+      // skirt: mass at the feet, wider than the shoulders
+      root.add(part(GEO.cone, bodyMat, 0, -S * 0.55, 0, S * 1.05, S * 0.7, S * 1.05));
+      // pauldrons, kept narrow so the outline stays a column
+      root.add(part(GEO.box, bodyMat, -S * 0.6, S * 0.45, 0, S * 0.78, S * 0.55, S * 0.95));
+      root.add(part(GEO.box, bodyMat, S * 0.6, S * 0.45, 0, S * 0.78, S * 0.55, S * 0.95));
+      // head sunk between the shoulders
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.92, 0, S * 0.44, S * 0.4, S * 0.44));
+      // crest: two horns standing above every raider's head
+      root.add(part(GEO.spike, bodyMat, -S * 0.24, S * 1.12, 0, S * 0.62, S * 0.85, S * 0.62));
+      root.add(part(GEO.spike, bodyMat, S * 0.24, S * 1.12, 0, S * 0.62, S * 0.85, S * 0.62));
+      // raised weapon arm on the right
+      root.add(part(GEO.box, dark, S * 0.76, S * 0.72, S * 0.1, S * 0.32, S * 1.1, S * 0.32));
+      root.add(part(GEO.box, dark, S * 0.76, S * 1.24, S * 0.34, S * 0.44, S * 0.26, S * 0.88));
       // shield plate held forward on the left arm
-      root.add(part(GEO.box, dark, -S * 1.15, S * 0.1, S * 0.5, S * 0.5, S * 2.0, S * 1.6));
+      root.add(part(GEO.box, dark, -S * 0.9, S * 0.3, S * 0.36, S * 0.3, S * 1.1, S * 1.0));
+      // squashed a little vertically so the crest clears the top of the frame
+      // where the gate sits, without losing the column silhouette
+      root.scale.set(1, 0.66, 1);
       break;
     }
 
