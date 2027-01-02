@@ -20,7 +20,7 @@ export class Lighting {
     const group = new THREE.Group();
     group.name = 'lighting';
 
-    const sun = new THREE.DirectionalLight(0xffe0b0, 3.1);
+    const sun = new THREE.DirectionalLight(0xffdfae, 3.4);
     sun.position.set(-38, 46, 26);
     sun.castShadow = this.shadows;
     sun.shadow.mapSize.set(this.shadowMapSize, this.shadowMapSize);
@@ -36,11 +36,11 @@ export class Lighting {
     group.add(sun.target);
     this.sun = sun;
 
-    const hemi = new THREE.HemisphereLight(0xbcd2e8, 0x8a6a3e, 0.85);
+    const hemi = new THREE.HemisphereLight(0xa9c4e2, 0x8a6a3e, 0.78);
     group.add(hemi);
     this.hemi = hemi;
 
-    const bounce = new THREE.DirectionalLight(0xffb877, 0.35);
+    const bounce = new THREE.DirectionalLight(0xffb877, 0.5);
     bounce.position.set(30, 8, -25);
     group.add(bounce);
     this.bounce = bounce;
