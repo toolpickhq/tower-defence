@@ -60,6 +60,7 @@ export class UI {
         </div>
         <div class="brand">حراس الآثار<small>GUARDIANS OF ANTIQUITIES</small></div>
         <div class="actions">
+          <button class="btn" data-ui="abToggle">القدرات</button>
           <button class="btn" data-ui="speed">١×</button>
           <button class="btn primary" data-ui="start">ابدأ الموجة</button>
         </div>
@@ -75,6 +76,7 @@ export class UI {
     this.el.wave = this.root.querySelector('[data-ui="wave"]');
     this.el.waves = this.root.querySelector('[data-ui="waves"]');
     this.el.speed = this.root.querySelector('[data-ui="speed"]');
+    this.el.abToggle = this.root.querySelector('[data-ui="abToggle"]');
     this.el.start = this.root.querySelector('[data-ui="start"]');
     this.el.dock = this.root.querySelector('[data-ui="dock"]');
     this.el.abilities = this.root.querySelector('[data-ui="abilities"]');
@@ -88,6 +90,14 @@ export class UI {
         <span class="nm">${t.name}</span>
         <span class="pr">${toArabicDigits(t.cost)} ◆</span>
       </button>`).join('');
+  }
+
+  wireAbilityToggle() {
+    this.el.abToggle.addEventListener('click', () => {
+      this.el.abilities.classList.toggle('open');
+      const open = this.el.abilities.classList.contains('open');
+      this.el.abToggle.classList.toggle('primary', open);
+    });
   }
 
   onAbility(fn) {
