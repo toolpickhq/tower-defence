@@ -24,6 +24,19 @@ const ICONS = {
   mine: '<circle cx="12" cy="14" r="5"/><path d="M12 9V4M6 11L2 8M18 11l4-3M6 17l-3 4M18 17l3 4"/>',
 };
 
+const AB_ICONS = {
+  missile: ICONS.mlrs,
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 14h14a3 3 0 1 1-3 3"/><path d="M3 11h7"/>',
+  frost: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  shield: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
+  coin: '<ellipse cx="12" cy="12" rx="7" ry="9"/><path d="M12 7v10"/>',
+  ankh: '<path d="M12 3a4 4 0 0 0 0 8 4 4 0 0 0 0-8z"/><path d="M12 11v10M8 15h8"/>',
+  shield2: '<path d="M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7z"/><path d="M9 12l2 2 4-4"/>',
+  hourglass: '<path d="M7 3h10M7 21h10"/><path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+  bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+};
+
 function svg(paths, size = 22) {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 }
@@ -52,6 +65,7 @@ export class UI {
         </div>
       </header>
       <main class="stage"><canvas id="game"></canvas></main>
+      <footer class="abilities" data-ui="abilities"></footer>
       <footer class="dock" data-ui="dock"></footer>
       <div class="toast" data-ui="toast"></div>
       <div class="screen" data-ui="screen" hidden></div>
@@ -63,6 +77,7 @@ export class UI {
     this.el.speed = this.root.querySelector('[data-ui="speed"]');
     this.el.start = this.root.querySelector('[data-ui="start"]');
     this.el.dock = this.root.querySelector('[data-ui="dock"]');
+    this.el.abilities = this.root.querySelector('[data-ui="abilities"]');
     this.el.toast = this.root.querySelector('[data-ui="toast"]');
     this.el.screen = this.root.querySelector('[data-ui="screen"]');
     this.el.canvas = this.root.querySelector('#game');
@@ -73,6 +88,38 @@ export class UI {
         <span class="nm">${t.name}</span>
         <span class="pr">${toArabicDigits(t.cost)} ◆</span>
       </button>`).join('');
+  }
+
+  onAbility(fn) {
+    this.el.abilities.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ability]');
+      if (btn && !btn.disabled) fn(btn.dataset.ability);
+    });
+  }
+
+  renderAbilities(list) {
+    this.el.abilities.innerHTML = list.map((a) => `
+      <button class="ab${a.unlocked ? '' : ' locked'}" data-ability="${a.key}" style="--c:${a.color}"
+        ${a.unlocked ? '' : 'disabled'} title="${a.name}">
+        <span class="ic">${svg(AB_ICONS[a.icon] || AB_ICONS.bolt, 18)}</span>
+        <span class="nm">${a.name}</span>
+        <span class="cd">${a.unlocked ? (a.ready ? 'جاهز' : Math.ceil(a.cooldown).toString()) : `موجة ${toArabicDigits(a.unlockWave)}`}</span>
+        <span class="fill" style="height:${Math.round(a.cooldownPct * 100)}%"></span>
+      </button>`).join('');
+  }
+
+  updateAbilities(list) {
+    for (const a of list) {
+      const btn = this.el.abilities.querySelector(`[data-ability="${a.key}"]`);
+      if (!btn) continue;
+      btn.classList.toggle('ready', a.ready);
+      btn.disabled = !a.unlocked || !a.ready;
+      const cd = btn.querySelector('.cd');
+      const txt = !a.unlocked ? `موجة ${toArabicDigits(a.unlockWave)}` : a.ready ? 'جاهز' : String(Math.ceil(a.cooldown));
+      if (cd && cd.textContent !== txt) cd.textContent = txt;
+      const fill = btn.querySelector('.fill');
+      if (fill) fill.style.height = `${Math.round(a.cooldownPct * 100)}%`;
+    }
   }
 
   onTowerPick(fn) {
