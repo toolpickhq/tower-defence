@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { Engine } from './core/engine.js';
 import { Loop } from './core/loop.js';
 import { bus, EVENTS } from './core/events.js';
-import { TOWERS, ECONOMY, WORLD, WAVES } from './core/config.js';
+import { TOWERS, ECONOMY, WORLD, WAVES, ABILITIES } from './core/config.js';
 import { dist } from './core/math.js';
 import { World } from './world/index.js';
 import { Tower } from './towers/turrets.js';
@@ -71,10 +71,13 @@ let rateBoost = { factor: 1, timer: 0 };
 let goldBoost = { factor: 1, timer: 0 };
 let shield = 0;
 
+const wavesOverride = parseInt(new URLSearchParams(location.search).get('waves') || '0', 10) || 0;
+
 const director = new WaveDirector({
   spawn: (key, opts) => enemies.spawn(key, opts),
   enemyCount: () => enemies.alive.length,
   difficulty: save.getSetting('difficulty'),
+  totalOverride: wavesOverride,
 });
 
 const abilities = new AbilityManager({
@@ -96,8 +99,12 @@ const abilities = new AbilityManager({
 
 /* ---------------- placement ---------------- */
 
+const aimPoint = { x: 0, z: 0 };
+
 function groundAt(ev) {
-  return engine.screenToGround(ev.clientX, ev.clientY);
+  const p = engine.screenToGround(ev.clientX, ev.clientY);
+  if (p) { aimPoint.x = p.x; aimPoint.z = p.z; }
+  return p;
 }
 
 function validSpot(x, z, def) {
@@ -126,6 +133,11 @@ function placeTower(key, x, z) {
 ui.onTowerPick((key) => {
   state.selected = state.selected === key ? null : key;
   audio.click();
+});
+
+engine.canvas.addEventListener('pointermove', (ev) => {
+  const p = engine.screenToGround(ev.clientX, ev.clientY);
+  if (p) { aimPoint.x = p.x; aimPoint.z = p.z; }
 });
 
 engine.canvas.addEventListener('pointerdown', (ev) => {
@@ -207,6 +219,18 @@ function nearestEnemy(x, z, maxDist) {
 
 /* ---------------- start ---------------- */
 
+ui.onAbility((key) => {
+  const def = ABILITIES.find((a) => a.key === key);
+  if (!def) return;
+  const ctx = { x: aimPoint.x, z: aimPoint.z };
+  if (abilities.use(key, ctx)) {
+    audio.click();
+    ui.toast(`استخدمت: ${def.name}`);
+  } else {
+    audio.deny();
+  }
+});
+
 ui.onStartWave(() => {
   if (!state.running || state.over) return;
   if (director.state === WAVE_STATE.RUNNING) return;
@@ -246,6 +270,7 @@ function syncUi() {
     startLabel: director.state === WAVE_STATE.RUNNING ? 'الموجة جارية' : (state.wave === 0 ? 'ابدأ الموجة الأولى' : 'الموجة التالية'),
     affordable: (def) => state.gold >= def.cost,
   });
+  ui.updateAbilities(abilities.list());
 }
 setInterval(syncUi, 150);
 
@@ -256,6 +281,8 @@ ui.showStart((difficulty) => {
   state.lives = { easy: 28, normal: 20, hard: 15 }[difficulty] ?? 20;
   state.running = true;
   director.setDifficulty(difficulty);
+  ui.renderAbilities(abilities.list());
+  abilities.unlockForWave(1);
   audio.ensure();
   syncUi();
   ui.toast('ابنِ أبراجك بجانب الطريق ثم أطلق الموجة');
@@ -263,7 +290,7 @@ ui.showStart((difficulty) => {
 
 loop.start();
 window.__game = {
-  state, towers, enemies, director, engine, world, projectiles, fx, placeTower, validSpot,
+  state, towers, enemies, director, engine, world, projectiles, fx, placeTower, validSpot, endRun, abilities, ui,
   screenOf(x, y, z) {
     const v = new THREE.Vector3(x, y, z).project(engine.camera);
     const r = engine.canvas.getBoundingClientRect();
