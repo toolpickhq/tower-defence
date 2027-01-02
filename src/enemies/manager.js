@@ -13,6 +13,35 @@ import { Rng } from '../core/math.js';
 import { StatusFx } from './statusfx.js';
 import { buildEnemyModel } from './models.js';
 
+/** a nameplate texture: the boss name on a dark pill, drawn once per boss */
+function nameplateTexture(text) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 128);
+  const w = 480, h = 92, x = (512 - w) / 2, y = (128 - h) / 2, r = 26;
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+  g.fillStyle = 'rgba(14,9,5,0.86)';
+  g.fill();
+  g.lineWidth = 4;
+  g.strokeStyle = 'rgba(226,182,92,0.9)';
+  g.stroke();
+  g.fillStyle = '#ffe6b0';
+  g.font = '700 54px Tajawal, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 256, 66);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class EnemyManager {
   constructor(scene, road, { rng = new Rng(7) } = {}) {
     this.scene = scene;
@@ -93,6 +122,17 @@ export class EnemyManager {
     enemy.barFill = fill;
 
     enemy.statusFx = new StatusFx(S, body, { host: this.group, camera: () => this._camera });
+
+    // a boss carries its name over its head
+    if (def.boss) {
+      const plate = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: nameplateTexture(def.name), transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+      }));
+      plate.scale.set(9.5, 2.4, 1);
+      plate.renderOrder = 11;
+      this.group.add(plate);
+      enemy.nameplate = plate;
+    }
     mesh.add(enemy.statusFx.group);
 
     mesh.position.set(0, def.air ? 4 : S * 0.9 + WORLD.roadLift, 0);
@@ -125,6 +165,7 @@ export class EnemyManager {
         }
         if (e.bar) {
           e.bar.position.set(e.x, base + e.y + bob + e.barLift, e.z);
+          if (e.nameplate) e.nameplate.position.set(e.x, base + e.y + bob + e.barLift + 2.1, e.z);
           e.bar.quaternion.copy(this._camera ? this._camera.quaternion : e.bar.quaternion);
           const pct = Math.max(0, e.hp / e.maxHp);
           const barW = e.def.radius * 4.3 * 1.45;
@@ -139,6 +180,7 @@ export class EnemyManager {
         if (e.mesh) {
           this.group.remove(e.mesh);
           if (e.bar) this.group.remove(e.bar);
+          if (e.nameplate) this.group.remove(e.nameplate);
           if (e.body && e.body.material) e.body.material.dispose();
           if (e.barFill && e.barFill.material) e.barFill.material.dispose();
         }
