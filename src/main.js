@@ -289,6 +289,33 @@ ui.showStart((difficulty) => {
   ui.toast('ابنِ أبراجك بجانب الطريق ثم أطلق الموجة');
 });
 
+ui.onSettings(() => {
+  ui.openSettings({
+    sound: save.getSetting('sound'),
+    volume: save.getSetting('volume'),
+    quality: save.getSetting('quality'),
+  }, {
+    onChange: (key, value) => {
+      if (key === 'sound') {
+        save.setSetting('sound', value);
+        audio.setEnabled(value);
+        if (value) { audio.ensure(); audio.click(); }
+      } else if (key === 'volume') {
+        save.setSetting('volume', value);
+        audio.setVolume(value);
+      } else if (key === 'quality') {
+        save.setSetting('quality', value);
+        engine.setQuality(value);
+      }
+    },
+    onResetProgress: () => {
+      save.clear();
+      audio.setEnabled(save.getSetting('sound'));
+      ui.toast('تم تصفير التقدم والإعدادات');
+    },
+  });
+});
+
 loop.start();
 window.__game = {
   state, towers, enemies, director, engine, world, projectiles, fx, placeTower, validSpot, endRun, abilities, ui,
