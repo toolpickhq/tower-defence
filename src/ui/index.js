@@ -12,6 +12,7 @@ import { formatNumber, toArabicDigits } from '../core/math.js';
 import { bus, EVENTS } from '../core/events.js';
 import { SettingsPanel } from './settings.js';
 import { SaveLoadScreen } from './saveload.js';
+import { TowerPanel } from './towerpanel.js';
 
 const ICONS = {
   hmg: '<path d="M2 13h9v3H2z"/><path d="M11 12h9v2h-9z"/><path d="M6 16l-2 5M9 16l2 5"/>',
@@ -62,8 +63,8 @@ export class UI {
         </div>
         <div class="brand">حراس الآثار<small>GUARDIANS OF ANTIQUITIES</small></div>
         <div class="actions">
-          <button class="btn" data-ui="saves" title="الحفظ والتحميل" aria-label="الحفظ والتحميل">💾</button>
-          <button class="btn" data-ui="settings" title="الإعدادات" aria-label="الإعدادات">⚙</button>
+          <button class="btn" data-ui="saves" title="الحفظ والتحميل" aria-label="الحفظ والتحميل">حفظ</button>
+          <button class="btn" data-ui="settings" title="الإعدادات" aria-label="الإعدادات">⚙︎</button>
           <button class="btn" data-ui="abToggle">القدرات</button>
           <button class="btn" data-ui="speed">١×</button>
           <button class="btn primary" data-ui="start">ابدأ الموجة</button>
@@ -76,6 +77,7 @@ export class UI {
       <div class="screen" data-ui="screen" hidden></div>
       <div class="screen settings" data-ui="settingsPanel" hidden></div>
       <div class="screen settings" data-ui="savesPanel" hidden></div>
+      <div data-ui="towerPanelHost" hidden></div>
     `;
     this.el.lives = this.root.querySelector('[data-ui="lives"]');
     this.el.gold = this.root.querySelector('[data-ui="gold"]');
@@ -95,6 +97,8 @@ export class UI {
     this.el.savesBtn = this.root.querySelector('[data-ui="saves"]');
     this.el.savesPanel = this.root.querySelector('[data-ui="savesPanel"]');
     this.saves = new SaveLoadScreen(this.el.savesPanel);
+    this.el.towerPanelHost = this.root.querySelector('[data-ui="towerPanelHost"]');
+    this.towerPanel = new TowerPanel(this.el.towerPanelHost);
 
     this.el.dock.innerHTML = TOWERS.map((t) => `
       <button class="tw" data-tower="${t.key}" style="--c:${t.color}">
@@ -107,6 +111,19 @@ export class UI {
   /** open the settings panel; the caller decides what each change means */
   openSettings(values, handlers) {
     this.settings.open(values, handlers);
+  }
+
+  /** the panel for a clicked tower */
+  showTower(tower, handlers) {
+    this.towerPanel.open(tower, handlers);
+  }
+
+  updateTower(tower, gold) {
+    this.towerPanel.update(tower, gold);
+  }
+
+  hideTower() {
+    this.towerPanel.close();
   }
 
   /** open the save/load screen; the caller owns what a snapshot means */
