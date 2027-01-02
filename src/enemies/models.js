@@ -1,0 +1,139 @@
+/**
+ * enemies/models.js — one silhouette per raider type.
+ *
+ * Until now every type was the same capsule in a different colour, so a
+ * runner, a raider and a scarab were told apart only by hue. At play zoom that
+ * reads as "beige domes". Each type now gets its own shape built from a few
+ * primitives: a helmet and shoulders, a shell with horns, a hooded cone, rotor
+ * arms, a tail boom. The silhouette is what the player recognises; the colour
+ * is what confirms it.
+ *
+ * The builder returns the group plus the one mesh that carries the unit's
+ * colour, so status effects can tint a single material.
+ */
+
+import * as THREE from 'three';
+
+/* shared geometry: built once, reused by every unit of every type */
+const GEO = {
+  capsule: new THREE.CapsuleGeometry(0.42, 0.7, 4, 8),
+  octa: new THREE.OctahedronGeometry(0.55, 0),
+  box: new THREE.BoxGeometry(0.5, 0.4, 0.3),
+  thin: new THREE.BoxGeometry(0.9, 0.1, 0.12),
+  cone: new THREE.ConeGeometry(0.3, 0.7, 6),
+  horn: new THREE.ConeGeometry(0.14, 0.6, 5),
+  sphere: new THREE.SphereGeometry(0.5, 10, 8),
+  disc: new THREE.CylinderGeometry(0.55, 0.55, 0.05, 12),
+  shell: new THREE.SphereGeometry(0.62, 12, 8),
+  hood: new THREE.ConeGeometry(0.52, 1.35, 7),
+  spike: new THREE.ConeGeometry(0.1, 0.45, 5),
+};
+
+/** dark hardware colour shared by every secondary part */
+function metal() {
+  return new THREE.MeshStandardMaterial({ color: 0x2f2822, roughness: 0.8, metalness: 0.35 });
+}
+
+function part(geo, mat, x, y, z, sx, sy, sz, rotX = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  if (rotX) m.rotation.x = rotX;
+  m.castShadow = true;
+  return m;
+}
+
+/**
+ * Build the body for one enemy type.
+ * @param {string} key enemy key from ENEMIES
+ * @param {number} S body scale for this unit
+ * @param {THREE.Material} bodyMat the unit's own colour material
+ * @returns {{root: THREE.Group, body: THREE.Mesh}}
+ */
+export function buildEnemyModel(key, S, bodyMat) {
+  const root = new THREE.Group();
+  const dark = metal();
+  let body;
+
+  switch (key) {
+    case 'runner': {
+      // small, light, leaning forward with a crest along the back
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S, S * 0.92, S);
+      body.rotation.x = 0.18;
+      root.add(body);
+      root.add(part(GEO.cone, dark, 0, S * 0.5, -S * 0.42, S * 0.5, S * 0.7, S * 0.5, 0.5));
+      root.add(part(GEO.thin, dark, 0, S * 0.12, S * 0.42, S * 0.35, S * 0.5, S * 0.35));
+      break;
+    }
+
+    case 'scarab': {
+      // wide low shell with two horns at the front
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.15, S * 0.62, S * 1.05);
+      root.add(body);
+      root.add(part(GEO.shell, bodyMat, 0, S * 0.1, 0, S * 0.95, S * 0.42, S * 0.85));
+      root.add(part(GEO.horn, dark, -S * 0.26, S * 0.06, S * 0.5, S, S, S, -1.15));
+      root.add(part(GEO.horn, dark, S * 0.26, S * 0.06, S * 0.5, S, S, S, -1.15));
+      break;
+    }
+
+    case 'brute': {
+      // heavy frame, broad shoulders, a crest on the helmet
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.05, S * 1.02, S * 1.05);
+      root.add(body);
+      root.add(part(GEO.box, dark, -S * 0.55, S * 0.34, 0, S * 1.1, S * 1.2, S * 1.2));
+      root.add(part(GEO.box, dark, S * 0.55, S * 0.34, 0, S * 1.1, S * 1.2, S * 1.2));
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.62, 0, S * 0.7, S * 0.6, S * 0.7));
+      root.add(part(GEO.spike, dark, 0, S * 0.92, 0, S, S * 1.4, S));
+      break;
+    }
+
+    case 'wraith': {
+      // no legs: a hooded cone that floats
+      body = part(GEO.hood, bodyMat, 0, 0, 0, S * 1.05, S * 1.15, S * 1.05);
+      root.add(body);
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.42, 0, S * 0.55, S * 0.45, S * 0.55));
+      root.add(part(GEO.thin, dark, 0, -S * 0.2, S * 0.3, S * 0.9, S * 0.25, S * 0.25));
+      break;
+    }
+
+    case 'drone': {
+      // four rotor arms around a small core
+      body = part(GEO.octa, bodyMat, 0, 0, 0, S, S, S);
+      root.add(body);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const arm = part(GEO.thin, dark, Math.cos(a) * S * 0.6, S * 0.08, Math.sin(a) * S * 0.6, S * 0.9, S * 0.3, S * 0.3);
+        arm.rotation.y = -a;
+        root.add(arm);
+        root.add(part(GEO.disc, dark, Math.cos(a) * S * 1.0, S * 0.16, Math.sin(a) * S * 1.0, S * 0.7, S * 0.6, S * 0.7));
+      }
+      break;
+    }
+
+    case 'gunship': {
+      // a long body, a tail boom and a main rotor
+      body = part(GEO.octa, bodyMat, 0, 0, 0, S * 1.1, S * 0.85, S * 1.25);
+      root.add(body);
+      root.add(part(GEO.thin, dark, 0, 0, -S * 1.0, S * 0.5, S * 0.35, S * 1.6));
+      root.add(part(GEO.disc, dark, 0, S * 0.45, 0, S * 1.5, S * 0.8, S * 1.5));
+      root.add(part(GEO.box, dark, -S * 0.7, -S * 0.1, S * 0.15, S * 0.9, S * 0.5, S * 0.9));
+      root.add(part(GEO.box, dark, S * 0.7, -S * 0.1, S * 0.15, S * 0.9, S * 0.5, S * 0.9));
+      break;
+    }
+
+    default: {
+      // raider: helmet, shoulder plates, a rifle across the chest
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S, S, S);
+      root.add(body);
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.58, 0, S * 0.62, S * 0.55, S * 0.62));
+      root.add(part(GEO.box, dark, -S * 0.44, S * 0.3, 0, S * 0.8, S * 0.9, S * 1.1));
+      root.add(part(GEO.box, dark, S * 0.44, S * 0.3, 0, S * 0.8, S * 0.9, S * 1.1));
+      root.add(part(GEO.thin, dark, 0, S * 0.05, S * 0.4, S * 1.05, S * 0.3, S * 0.3));
+      break;
+    }
+  }
+
+  return { root, body };
+}
+
+export default buildEnemyModel;
