@@ -107,6 +107,31 @@
     .dock::-webkit-scrollbar-thumb{background:rgba(214,178,106,.45);border-radius:4px}
     .dock .tw{flex:0 0 92px;min-height:56px;scroll-snap-align:center}
   }
+  /* settings panel */
+  .settings{z-index:40}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;
+    border-bottom:1px solid rgba(214,178,106,.14)}
+  .setlabel{font-size:13px;color:#e7dcc0;font-weight:800}
+  .sethint{font-size:10.5px;color:#9aa892;margin-top:3px}
+  .tog{width:52px;height:28px;border-radius:14px;border:1px solid rgba(214,178,106,.4);
+    background:rgba(255,255,255,.05);position:relative;cursor:pointer;flex:none;padding:0}
+  .tog i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#8d8d7a;
+    transition:transform .18s,background .18s}
+  .tog.on{background:linear-gradient(145deg,#a9782e,#765024);border-color:#d6a94c}
+  .tog.on i{transform:translateX(-24px);background:#ffe9b8}
+  .seg{display:flex;gap:6px;flex:none}
+  .seg button{font-family:inherit;font-size:11px;padding:7px 11px;border-radius:8px;cursor:pointer;
+    border:1px solid rgba(214,178,106,.3);background:rgba(255,255,255,.04);color:#d8cfb4}
+  .seg button.sel{background:linear-gradient(145deg,#a9782e,#765024);color:#fff0cd;border-color:#d6a94c}
+  .segbtn{font-family:inherit;font-size:11.5px;padding:7px 13px;border-radius:8px;cursor:pointer;flex:none;
+    border:1px solid rgba(196,92,74,.5);background:rgba(120,40,30,.25);color:#e8b9a8}
+  .segbtn.armed{border-color:#e0705a;background:rgba(160,50,36,.5);color:#ffe3d8}
+  .range{width:150px;accent-color:#d6a94c}
+  @media (max-height:560px){
+    .setrow{padding:7px 2px}
+    .setpanel{padding:14px 14px}
+    .setpanel h1{font-size:20px}
+  }
 </style>
 </head>
 <body>
