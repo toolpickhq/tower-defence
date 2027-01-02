@@ -316,12 +316,17 @@ export class StatusFx {
     return ring;
   }
 
-  /** tint the unit's own material so the colour reads before the shape does */
+  /**
+   * Tint the unit's own material just enough to catch the eye. A heavy tint
+   * swallows the body and the unit reads as a coloured splat instead of a
+   * raider with a condition, so the body keeps most of its own colour and the
+   * badge plus the marker carry the state.
+   */
   _tint(color, strength) {
     const m = this.body && this.body.material;
     if (!m || !m.emissive || !this.baseEmissive) return;
-    m.emissive.copy(this.baseEmissive).lerp(new THREE.Color(color), 0.8);
-    m.emissiveIntensity = this.baseEmissiveIntensity * (1 + strength);
+    m.emissive.copy(this.baseEmissive).lerp(new THREE.Color(color), 0.3);
+    m.emissiveIntensity = this.baseEmissiveIntensity * (1 + strength * 0.45);
   }
 
   _untint() {
@@ -444,10 +449,10 @@ export class StatusFx {
     }
 
     // strongest effect wins the body tint; burn and blind are the loudest
-    if (burn) this._tint(COLOR.burn, 1.1);
-    else if (blind) this._tint(COLOR.blind, 0.9);
-    else if (slow) this._tint(COLOR.slow, 0.8);
-    else this._tint(COLOR.poison, 0.8);
+    if (burn) this._tint(COLOR.burn, 1.0);
+    else if (blind) this._tint(COLOR.blind, 0.7);
+    else if (slow) this._tint(COLOR.slow, 0.6);
+    else this._tint(COLOR.poison, 0.6);
   }
 }
 
