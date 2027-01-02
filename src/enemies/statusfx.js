@@ -29,8 +29,8 @@ const GEO = {
   flame: new THREE.ConeGeometry(0.48, 1.45, 7),
   plume: new THREE.ConeGeometry(0.72, 2.1, 9),
   plumeCore: new THREE.ConeGeometry(0.4, 1.6, 9),
-  ringWide: new THREE.RingGeometry(0.95, 1.38, 40),
-  ringThin: new THREE.RingGeometry(1.5, 1.66, 40),
+  ringWide: new THREE.RingGeometry(0.86, 1.06, 40),
+  ringThin: new THREE.RingGeometry(1.12, 1.24, 40),
   ice: new THREE.IcosahedronGeometry(0.92, 1),
   halo: new THREE.TorusGeometry(0.95, 0.18, 8, 26),
   orb: new THREE.SphereGeometry(0.2, 8, 6),
@@ -253,7 +253,7 @@ export class StatusFx {
     this.iceCage.scale.set(s * 0.92, s * 1.05, s * 0.92);
     this.slowOuter = new THREE.Mesh(GEO.ringThin, mat(0xd8f4ff, 0.7));
     this.slowOuter.rotation.x = -Math.PI / 2;
-    this.slowOuter.position.y = -0.7 * s;
+    this.slowOuter.position.y = -0.78 * s;
     this.slowOuter.scale.setScalar(s);
     this.slow.add(this.iceCage, this.slowOuter);
     this.group.add(this.slow);
@@ -309,7 +309,7 @@ export class StatusFx {
     const ring = new THREE.Mesh(GEO.ringWide, mat(color, opacity));
     ring.rotation.x = -Math.PI / 2;
     // a touch above the feet so the road mesh never swallows it
-    ring.position.y = -0.72 * this.scale;
+    ring.position.y = -0.8 * this.scale;
     ring.scale.setScalar(this.scale);
     ring.renderOrder = 4;
     this.group.add(ring);
@@ -359,10 +359,10 @@ export class StatusFx {
     const t = enemy.age || 0;
     const pulse = 0.5 + Math.sin(t * 5) * 0.5;
 
-    this.rings.burn.material.opacity = burn ? 0.55 + pulse * 0.35 : 0;
-    this.rings.slow.material.opacity = slow ? 0.6 + pulse * 0.3 : 0;
-    this.rings.blind.material.opacity = blind ? 0.55 + pulse * 0.35 : 0;
-    this.rings.poison.material.opacity = poison ? 0.55 + pulse * 0.3 : 0;
+    this.rings.burn.material.opacity = burn ? 0.5 + pulse * 0.3 : 0;
+    this.rings.slow.material.opacity = slow ? 0.55 + pulse * 0.25 : 0;
+    this.rings.blind.material.opacity = blind ? 0.5 + pulse * 0.3 : 0;
+    this.rings.poison.material.opacity = poison ? 0.5 + pulse * 0.25 : 0;
 
     this.burn.visible = burn;
     this.slow.visible = slow;
