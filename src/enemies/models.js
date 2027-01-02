@@ -125,6 +125,24 @@ export function buildEnemyModel(key, S, bodyMat) {
       break;
     }
 
+    case 'boss_warden':
+    case 'boss_colossus':
+    case 'boss_tyrant':
+    case 'boss_king': {
+      // a boss has to be unmistakable from the top down: a broad plated frame
+      // with a shield on one side and a crest that stands above every unit
+      body = part(GEO.capsule, bodyMat, 0, 0, 0, S * 1.25, S * 1.1, S * 1.2);
+      root.add(body);
+      root.add(part(GEO.box, bodyMat, -S * 0.9, S * 0.28, 0, S * 1.7, S * 1.5, S * 1.5));
+      root.add(part(GEO.box, bodyMat, S * 0.9, S * 0.28, 0, S * 1.7, S * 1.5, S * 1.5));
+      root.add(part(GEO.sphere, bodyMat, 0, S * 0.72, 0, S * 0.8, S * 0.66, S * 0.8));
+      root.add(part(GEO.spike, bodyMat, -S * 0.34, S * 1.05, 0, S * 1.1, S * 2.0, S * 1.1));
+      root.add(part(GEO.spike, bodyMat, S * 0.34, S * 1.05, 0, S * 1.1, S * 2.0, S * 1.1));
+      // shield plate held forward on the left arm
+      root.add(part(GEO.box, dark, -S * 1.15, S * 0.1, S * 0.5, S * 0.5, S * 2.0, S * 1.6));
+      break;
+    }
+
     default: {
       // raider: helmet, shoulder plates, a rifle across the chest
       body = part(GEO.capsule, bodyMat, 0, 0, 0, S, S * 1.05, S);
