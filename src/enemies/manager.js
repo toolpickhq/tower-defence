@@ -118,7 +118,7 @@ export class EnemyManager {
     // squarely; a child of the mesh inherits its yaw and ends up tilted
     this.group.add(bar);
     enemy.bar = bar;
-    enemy.barLift = S * 1.3;
+    enemy.barLift = def.boss ? S * 1.75 : S * 1.3;
     enemy.barFill = fill;
 
     enemy.statusFx = new StatusFx(S, body, { host: this.group, camera: () => this._camera });
@@ -132,6 +132,21 @@ export class EnemyManager {
       plate.renderOrder = 11;
       this.group.add(plate);
       enemy.nameplate = plate;
+    }
+    // a boss glows: a hot ring at its feet and a slow pulse in the armour, so
+    // it reads as alive rather than as a red prop
+    if (def.boss) {
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0xff8a3c, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
+        depthWrite: false, toneMapped: false,
+      });
+      const glow = new THREE.Mesh(new THREE.RingGeometry(S * 0.52, S * 0.74, 32), glowMat);
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.y = -S * 0.9;
+      glow.renderOrder = 2;
+      mesh.add(glow);
+      enemy.glow = glow;
+      if (bodyMat.emissive) bodyMat.emissive.setHex(0xff7a3c);
     }
     mesh.add(enemy.statusFx.group);
 
@@ -172,6 +187,15 @@ export class EnemyManager {
           e.barFill.scale.x = Math.max(0.001, barW * pct);
           e.barFill.position.x = -barW * (1 - pct) / 2;
           e.barFill.material.color.setHSL(0.33 * pct, 0.75, 0.55);
+        }
+        if (e.glow) {
+          const p = 0.5 + 0.5 * Math.sin(e.age * 2.6);
+          e.glow.material.opacity = 0.3 + 0.45 * p;
+          const sc = 0.96 + 0.12 * p;
+          e.glow.scale.set(sc, sc, 1);
+          if (e.body && e.body.material && e.body.material.emissiveIntensity !== undefined) {
+            e.body.material.emissiveIntensity = 0.25 + 0.55 * p;
+          }
         }
         if (e.statusFx) e.statusFx.update(e, dt);
         if (e.dead) e.mesh.scale.multiplyScalar(1 - Math.min(1, dt * 4));
