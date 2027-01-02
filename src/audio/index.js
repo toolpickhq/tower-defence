@@ -26,6 +26,12 @@ export class AudioBus {
     return this.ctx;
   }
 
+  setVolume(value) {
+    this.volume = Math.max(0, Math.min(1, Number(value) || 0));
+    if (this.master) this.master.gain.value = this.enabled ? this.volume : 0;
+    return this.volume;
+  }
+
   setEnabled(on) {
     this.enabled = !!on;
     if (this.master) this.master.gain.value = this.enabled ? this.volume : 0;
