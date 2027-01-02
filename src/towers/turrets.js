@@ -16,13 +16,13 @@ import { turnToward } from '../core/math.js';
 let nextTowerId = 1;
 
 export class Tower {
-  constructor(def, x, z, { y = 0, scale = 1.6 } = {}) {
+  constructor(def, x, z, { y = 0, scale = 1.6, level = 1 } = {}) {
     this.id = nextTowerId++;
     this.def = def;
     this.x = x;
     this.z = z;
     this.y = y;
-    this.level = 1;
+    this.level = Math.max(1, Math.min(TOWER_LEVELS.maxLevel, level));
     this.cooldown = 0;
     this.aim = 0;
     this.targetId = null;
