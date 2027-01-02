@@ -11,6 +11,7 @@ import { ENEMIES, WORLD } from '../core/config.js';
 import { Enemy } from './unit.js';
 import { Rng } from '../core/math.js';
 import { StatusFx } from './statusfx.js';
+import { buildEnemyModel } from './models.js';
 
 export class EnemyManager {
   constructor(scene, road, { rng = new Rng(7) } = {}) {
@@ -55,13 +56,12 @@ export class EnemyManager {
     // own material per unit: status effects tint the body and must not leak
     // across every other unit of the same type
     const bodyMat = this.materialFor(key).clone();
-    const body = new THREE.Mesh(def.air ? this._geo.air : this._geo.body, bodyMat);
-    body.castShadow = true;
-    body.scale.setScalar(S);
-    mesh.add(body);
+    const model = buildEnemyModel(key, S, bodyMat);
+    mesh.add(model.root);
+    const body = model.body;
     enemy.body = body;
 
-    if (!def.air) {
+    if (!def.air && (key === 'raider' || key === 'brute' || key === 'runner')) {
       const legMat = new THREE.MeshStandardMaterial({ color: 0x3a2c22, roughness: 0.9 });
       enemy.legs = [];
       for (const side of [-1, 1]) {
