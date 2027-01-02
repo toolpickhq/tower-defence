@@ -69,15 +69,15 @@ export class FX {
   /* ---------------- effects ---------------- */
 
   muzzleFlash(pos, color = 0xffd27a) {
-    this._sprite(pos.x, pos.y, pos.z, { color, size: 0.9, life: 0.09, growth: 1.6 });
-    this._sprite(pos.x, pos.y, pos.z, { color: 0xfff2c8, size: 1.8, life: 0.14, growth: 2.6, opacity: 0.5 });
+    this._sprite(pos.x, pos.y, pos.z, { color, size: 2.2, life: 0.11, growth: 1.7 });
+    this._sprite(pos.x, pos.y, pos.z, { color: 0xfff2c8, size: 4.0, life: 0.16, growth: 2.8, opacity: 0.55 });
   }
 
   tracer(from, to, color = 0xffd27a, life = 0.08) {
     const geo = new THREE.BufferGeometry();
     const arr = new Float32Array([from.x, from.y, from.z, to.x, to.y, to.z]);
     geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, linewidth: 3 });
     const line = new THREE.Line(geo, mat);
     this.group.add(line);
     this.tracers.push({ line, life, maxLife: life });
@@ -88,19 +88,19 @@ export class FX {
       const a = Math.random() * Math.PI * 2;
       const r = Math.random() * 0.5 * scale;
       this._sprite(point.x + Math.cos(a) * r, point.y + Math.random() * 0.5, point.z + Math.sin(a) * r, {
-        color, size: 0.5 * scale, life: 0.18 + Math.random() * 0.12, growth: 2.4,
+        color, size: 1.5 * scale, life: 0.22 + Math.random() * 0.14, growth: 2.6,
       });
     }
   }
 
   explosion(point, radius = 3, color = 0xff8a3c) {
-    this._sprite(point.x, point.y + 0.4, point.z, { color: 0xfff0c0, size: radius * 0.9, life: 0.18, growth: 2.4 });
-    this._sprite(point.x, point.y + 0.6, point.z, { color, size: radius * 1.4, life: 0.42, growth: 2.0, opacity: 0.85 });
-    this._sprite(point.x, point.y + 1.0, point.z, { color: 0x6b5540, size: radius * 1.1, life: 0.8, growth: 1.6, opacity: 0.5 });
+    this._sprite(point.x, point.y + 0.4, point.z, { color: 0xfff0c0, size: radius * 1.8, life: 0.2, growth: 2.6 });
+    this._sprite(point.x, point.y + 0.6, point.z, { color, size: radius * 2.6, life: 0.5, growth: 2.2, opacity: 0.9 });
+    this._sprite(point.x, point.y + 1.0, point.z, { color: 0x6b5540, size: radius * 2.2, life: 0.95, growth: 1.8, opacity: 0.55 });
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       this._sprite(point.x + Math.cos(a) * radius * 0.4, point.y + 0.3, point.z + Math.sin(a) * radius * 0.4, {
-        color: 0xffb060, size: 0.8, life: 0.3, growth: 2.6,
+        color: 0xffb060, size: 2.0, life: 0.34, growth: 2.8,
       });
     }
     const ring = new THREE.Mesh(this._ringGeo, new THREE.MeshBasicMaterial({
@@ -117,13 +117,13 @@ export class FX {
   deathBurst(point, color = 0xd9a878) {
     for (let i = 0; i < 5; i++) {
       this._sprite(point.x + (Math.random() - 0.5) * 0.6, point.y + 0.4, point.z + (Math.random() - 0.5) * 0.6, {
-        color, size: 0.7, life: 0.5, growth: 1.8, opacity: 0.7,
+        color, size: 1.6, life: 0.55, growth: 2.0, opacity: 0.75,
       });
     }
   }
 
   dust(point, color = 0xcbb08a) {
-    this._sprite(point.x, point.y + 0.15, point.z, { color, size: 0.9, life: 0.9, growth: 2.4, opacity: 0.35 });
+    this._sprite(point.x, point.y + 0.15, point.z, { color, size: 2.0, life: 1.1, growth: 2.6, opacity: 0.4 });
   }
 
   /** ambient dust drifting across the battlefield */
@@ -132,7 +132,7 @@ export class FX {
       const x = (Math.random() - 0.5) * 120;
       const z = (Math.random() - 0.5) * 110;
       const fx = this._sprite(x, 1 + Math.random() * 6, z, {
-        color: 0xe8cfa8, size: 0.5 + Math.random(), life: 6 + Math.random() * 6, growth: 1.05, opacity: 0.10,
+        color: 0xe8cfa8, size: 1.2 + Math.random() * 1.6, life: 6 + Math.random() * 6, growth: 1.05, opacity: 0.12,
       });
       if (fx) {
         fx.drift = { x: 0.35 + Math.random() * 0.4, y: 0.05, z: 0.12 };
