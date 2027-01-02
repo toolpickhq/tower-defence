@@ -35,6 +35,8 @@ export class Engine {
 
     this.camera = new THREE.PerspectiveCamera(RENDER.cameraFov, 1, 0.5, 400);
     this.cameraTarget = new THREE.Vector3(-6, 2.5, 23);
+    this.cameraBias = 1;      // eased toward _biasTarget each frame
+    this._biasTarget = 1;
     this.cameraZoom = 1;
     this.cameraPitch = THREE.MathUtils.degToRad(RENDER.cameraPitchDeg);
     this.cameraYaw = RENDER.cameraYaw;
@@ -73,7 +75,8 @@ export class Engine {
   }
 
   placeCamera() {
-    const dist = this.baseDistance() / this.cameraZoom;
+    this.cameraBias += (this._biasTarget - this.cameraBias) * 0.08;
+    const dist = this.baseDistance() / (this.cameraZoom * this.cameraBias);
     const { x, y, z } = this.cameraTarget;
     this.camera.position.set(
       x + Math.sin(this.cameraYaw) * dist * Math.cos(this.cameraPitch),
@@ -82,6 +85,9 @@ export class Engine {
     );
     this.camera.lookAt(this.cameraTarget);
   }
+
+  /** pull the camera back while a boss is on the field (1 = normal framing) */
+  setCameraBias(target) { this._biasTarget = target; }
 
   setZoom(zoom) {
     this.cameraZoom = clamp(zoom, RENDER.cameraZoom.min, RENDER.cameraZoom.max);
