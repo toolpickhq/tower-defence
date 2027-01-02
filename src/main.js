@@ -69,6 +69,16 @@ const projectiles = new ProjectileManager(engine.scene, {
 });
 
 const towers = [];
+
+/* the ring under the tower you clicked */
+const selectRing = new THREE.Mesh(
+  new THREE.RingGeometry(2.0, 2.5, 36),
+  new THREE.MeshBasicMaterial({ color: 0xe2b357, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+);
+selectRing.rotation.x = -Math.PI / 2;
+selectRing.visible = false;
+engine.scene.add(selectRing);
+let pickedTower = null;
 let rateBoost = { factor: 1, timer: 0 };
 let goldBoost = { factor: 1, timer: 0 };
 let shield = 0;
@@ -175,6 +185,7 @@ function restoreCampaign(snap) {
     engine.scene.add(tower.model);
     towers.push(tower);
   }
+  deselectTower();
   director.resumeAt(snap.wave || 0);
   state.wave = director.waveIndex;
   abilities.unlockForWave(Math.max(1, director.waveIndex));
@@ -211,6 +222,54 @@ function refreshSaves() {
 
 ui.onSaves(() => refreshSaves());
 
+/* ---------------- a clicked tower: upgrade, sell, close ---------------- */
+
+function selectTower(tower) {
+  pickedTower = tower;
+  selectRing.position.set(tower.x, tower.y + 0.06, tower.z);
+  selectRing.visible = true;
+  ui.showTower(tower, {
+    onUpgrade: (t) => {
+      if (t.maxed) return;
+      if (state.gold < t.upgradeCost) { audio.deny(); ui.toast('ذهب غير كافٍ للترقية'); return; }
+      state.gold -= t.upgradeCost;
+      t.upgrade();
+      audio.click();
+      ui.updateTower(t, state.gold);
+      syncUi();
+    },
+    onSell: (t) => {
+      state.gold += t.sellValue;
+      engine.scene.remove(t.model);
+      if (t.dispose) t.dispose();
+      const i = towers.indexOf(t);
+      if (i >= 0) towers.splice(i, 1);
+      audio.click();
+      ui.toast(`بيع ${t.def.name} · +${t.sellValue} ذهب`);
+      deselectTower();
+      syncUi();
+    },
+    onClose: () => { pickedTower = null; selectRing.visible = false; },
+  });
+  ui.updateTower(tower, state.gold);
+}
+
+function deselectTower() {
+  pickedTower = null;
+  selectRing.visible = false;
+  ui.hideTower();
+}
+
+function towerNear(x, z, radius = 3.2) {
+  let best = null;
+  let bestD = radius;
+  for (const t of towers) {
+    const d = dist(t.x, t.z, x, z);
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return best;
+}
+
 ui.onTowerPick((key) => {
   state.selected = state.selected === key ? null : key;
   audio.click();
@@ -225,7 +284,10 @@ engine.canvas.addEventListener('pointerdown', (ev) => {
   if (!state.running || state.over) return;
   const point = groundAt(ev);
   if (!point) return;
-  if (state.selected) placeTower(state.selected, point.x, point.z);
+  if (state.selected) { placeTower(state.selected, point.x, point.z); return; }
+  const hit = towerNear(point.x, point.z);
+  if (hit) selectTower(hit);
+  else deselectTower();
 });
 
 engine.canvas.addEventListener('wheel', (ev) => {
@@ -353,6 +415,7 @@ function syncUi() {
     affordable: (def) => state.gold >= def.cost,
   });
   ui.updateAbilities(abilities.list());
+  if (pickedTower) ui.updateTower(pickedTower, state.gold);
 }
 setInterval(syncUi, 150);
 
