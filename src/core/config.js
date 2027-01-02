@@ -18,7 +18,7 @@ export const RENDER = {
   cameraFov: 42,
   cameraPitchDeg: 52,
   cameraYaw: 0.42,
-  cameraDist: { wide: 42, square: 40, tall: 38, portrait: 44 },
+  cameraDist: { wide: 46, square: 44, tall: 42, portrait: 48 },
   cameraZoom: { min: 0.55, max: 2.2, step: 0.08 },
   toneMapping: 'aces',
 };
@@ -48,8 +48,8 @@ export const WORLD = {
 
 /* the road the raiders walk, in world units on the ground plane */
 export const ROAD_POINTS = [
-  [-52, 34], [-34, 26], [-20, 12], [-6, 4], [6, -2],
-  [18, -4], [28, 4], [34, 16], [28, 28], [16, 34],
+  [-45, 30], [-30, 24], [-18, 11], [-6, 4], [6, -2],
+  [18, -4], [27, 4], [32, 15], [26, 26], [15, 31],
 ];
 
 /* ------------------------------------------------------------------ *
@@ -96,9 +96,33 @@ export const ENEMIES = {
   raider: { key: 'raider', name: 'غزاة الوادي', hp: 103, speed: 2.7, reward: 23, radius: 0.62, air: false, armor: 0.1, color: '#daa84c' },
   brute: { key: 'brute', name: 'حارس متمرد', hp: 325, speed: 1.4, reward: 46, radius: 0.95, air: false, armor: 0.35, color: '#9569bd' },
   wraith: { key: 'wraith', name: 'طيف المعبد', hp: 128, speed: 3.3, reward: 34, radius: 0.6, air: false, armor: 0, color: '#70aaec', stealth: true },
-  drone: { key: 'drone', name: 'مسيّرة معادية', hp: 90, speed: 5.0, reward: 30, radius: 0.5, air: true, armor: 0, color: '#9fb6c9' },
-  gunship: { key: 'gunship', name: 'مروحية هجومية', hp: 420, speed: 3.6, reward: 70, radius: 0.9, air: true, armor: 0.3, color: '#8a94a6' },
+  drone: { key: 'drone', name: 'مسيّرة معادية', hp: 90, speed: 5.0, reward: 30, radius: 0.5, air: true, armor: 0, color: '#d99a52' },
+  gunship: { key: 'gunship', name: 'مروحية هجومية', hp: 420, speed: 3.6, reward: 70, radius: 0.9, air: true, armor: 0.3, color: '#b07a44' },
 };
+
+
+/* ------------------------------------------------------------------ *
+ * bosses — one at the end of every third wave. Each has its own
+ * silhouette, its own name and a bar across the top of the screen while
+ * it is alive.
+ * ------------------------------------------------------------------ */
+export const BOSSES = [
+  { wave: 3,  key: 'boss_warden',  name: 'سيد الرمال',    title: 'حارس الكثبان',      hp: 2600,  speed: 1.15, reward: 320,  radius: 1.55, armor: 0.2, color: '#c4552f' },
+  { wave: 6,  key: 'boss_colossus', name: 'جبار الوادي',   title: 'هدّام الأبراج',     hp: 7200,  speed: 1.05, reward: 620,  radius: 1.7,  armor: 0.3, color: '#8c3f5e' },
+  { wave: 9,  key: 'boss_tyrant',  name: 'طاغية المعبد',  title: 'سالب القرابين',     hp: 15000, speed: 1.0,  reward: 980,  radius: 1.85, armor: 0.35, color: '#5c4a8c' },
+  { wave: 12, key: 'boss_king',    name: 'ملك الغزاة',    title: 'آخر القوافل',       hp: 26000, speed: 0.95, reward: 1600, radius: 2.0,  armor: 0.4, color: '#8c6a2f' },
+];
+
+/* registered as ordinary enemy defs so the manager and the models can find
+   them by key; the boss flag is what the director and the HUD look for */
+for (const b of BOSSES) {
+  ENEMIES[b.key] = { ...b, air: false, boss: true };
+}
+
+/** the boss that ends a wave, or null */
+export function bossForWave(wave) {
+  return BOSSES.find((b) => b.wave === wave) || null;
+}
 
 /* ------------------------------------------------------------------ *
  * waves — twelve of them, scaled by difficulty
