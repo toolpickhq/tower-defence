@@ -56,6 +56,17 @@
     .abilities{grid-template-columns:repeat(5,minmax(0,1fr))}
     .ab{min-height:40px}.ab .nm{font-size:7px}
   }
+  /* the boss bar: only on screen while a boss is alive */
+  .bossbar{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:22;width:min(76%,540px);
+    display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none}
+  .bossbar[hidden]{display:none}
+  .bossbar .bname{font-size:12.5px;font-weight:800;color:#ffdda6;letter-spacing:.2px;
+    text-shadow:0 2px 8px rgba(0,0,0,.9)}
+  .bossbar .btrack{width:100%;height:11px;border-radius:7px;overflow:hidden;
+    background:rgba(10,7,4,.86);border:1px solid rgba(226,182,92,.6);
+    box-shadow:0 3px 14px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.4) inset}
+  .bossbar .btrack i{display:block;height:100%;width:100%;
+    background:linear-gradient(90deg,#ff6a2a,#ffb347 55%,#ffd97a);transition:width .12s linear}
   .dock{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   .tw{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px;border-radius:9px;
     background:var(--panel);border:1px solid rgba(214,178,106,.22);cursor:pointer;min-height:60px;color:var(--ink)}
