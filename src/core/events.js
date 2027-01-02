@@ -28,6 +28,8 @@ export const EVENTS = {
   ENEMY_HIT: 'enemy:hit',
   ENEMY_DIED: 'enemy:died',
   ENEMY_ESCAPED: 'enemy:escaped',
+  BOSS_SPAWN: 'boss:spawn',
+  BOSS_DIED: 'boss:died',
   TOWER_FIRE: 'tower:fire',
   TOWER_BUILT: 'tower:built',
   TOWER_UPGRADED: 'tower:upgraded',
