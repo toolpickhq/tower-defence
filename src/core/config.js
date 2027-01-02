@@ -109,6 +109,8 @@ export const WAVES = {
   betweenDelay: 6,
   bonus: 45,
   bonusGrowth: 9,
+  hpRamp: 0.16,      // +16% hp per wave on top of difficulty
+  speedRamp: 0.03,   // +3% speed per wave, capped in the director
   groups: [
     { wave: 1, units: [['raider', 6], ['runner', 4]] },
     { wave: 2, units: [['raider', 8], ['runner', 6], ['scarab', 2]] },
