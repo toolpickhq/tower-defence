@@ -70,7 +70,13 @@ export class UI {
           <button class="btn primary" data-ui="start">ابدأ الموجة</button>
         </div>
       </header>
-      <main class="stage"><canvas id="game"></canvas></main>
+      <main class="stage">
+        <canvas id="game"></canvas>
+        <div class="bossbar" data-ui="bossBar" hidden>
+          <span class="bname" data-ui="bossName"></span>
+          <div class="btrack"><i data-ui="bossFill"></i></div>
+        </div>
+      </main>
       <footer class="abilities" data-ui="abilities"></footer>
       <footer class="dock" data-ui="dock"></footer>
       <div class="toast" data-ui="toast"></div>
@@ -97,6 +103,9 @@ export class UI {
     this.el.savesBtn = this.root.querySelector('[data-ui="saves"]');
     this.el.savesPanel = this.root.querySelector('[data-ui="savesPanel"]');
     this.saves = new SaveLoadScreen(this.el.savesPanel);
+    this.el.bossBar = this.root.querySelector('[data-ui="bossBar"]');
+    this.el.bossName = this.root.querySelector('[data-ui="bossName"]');
+    this.el.bossFill = this.root.querySelector('[data-ui="bossFill"]');
     this.el.towerPanelHost = this.root.querySelector('[data-ui="towerPanelHost"]');
     this.towerPanel = new TowerPanel(this.el.towerPanelHost);
 
@@ -234,6 +243,28 @@ export class UI {
     el.classList.add('visible');
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => el.classList.remove('visible'), UICFG.toastMs);
+  }
+
+  /** the bar across the top of the map while a boss is alive */
+  showBoss(enemy) {
+    if (!this.el.bossBar) return;
+    this.el.bossName.textContent = enemy.def.name || 'زعيم';
+    this.el.bossFill.style.width = '100%';
+    this.el.bossBar.hidden = false;
+    this._bossId = enemy.id;
+  }
+
+  updateBoss(enemy) {
+    if (!this.el.bossBar || this.el.bossBar.hidden) return;
+    const pct = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
+    this.el.bossFill.style.width = (pct * 100).toFixed(1) + '%';
+    this.el.bossName.textContent = `${enemy.def.name} · ${Math.ceil(pct * 100)}%`;
+  }
+
+  hideBoss() {
+    if (!this.el.bossBar) return;
+    this.el.bossBar.hidden = true;
+    this._bossId = null;
   }
 
   showStart(onPick) {
