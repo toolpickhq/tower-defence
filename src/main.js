@@ -1,0 +1,248 @@
+/**
+ * main.js — wires the modules into a running game.
+ *
+ * This is the only file that knows about all of them. Everything it needs
+ * from a module comes through that module's public index.
+ */
+
+import * as THREE from 'three';
+import { Engine } from './core/engine.js';
+import { Loop } from './core/loop.js';
+import { bus, EVENTS } from './core/events.js';
+import { TOWERS, ECONOMY, WORLD, WAVES } from './core/config.js';
+import { dist } from './core/math.js';
+import { World } from './world/index.js';
+import { Tower } from './towers/turrets.js';
+import { ProjectileManager } from './towers/projectiles.js';
+import { EnemyManager } from './enemies/manager.js';
+import { WaveDirector, WAVE_STATE } from './waves/director.js';
+import { AbilityManager } from './abilities/index.js';
+import { UI } from './ui/index.js';
+import { SaveStore } from './save/index.js';
+import { AudioBus } from './audio/index.js';
+
+const state = {
+  gold: ECONOMY.startingGold,
+  lives: 20,
+  wave: 0,
+  kills: 0,
+  speed: 1,
+  running: false,
+  over: false,
+  selected: null,
+  placement: null,   // { key, valid, x, z }
+};
+
+const ui = new UI(document.getElementById('app'));
+const save = new SaveStore();
+const audio = new AudioBus({ enabled: save.getSetting('sound') });
+const engine = new Engine(ui.el.canvas, { quality: save.getSetting('quality') });
+
+const world = new World(engine.scene, { seed: 1337 }).build();
+engine.scene.fog.color.copy(world.sky.hazeColor());
+
+const enemies = new EnemyManager(engine.scene, world.road);
+const projectiles = new ProjectileManager(engine.scene, {
+  onHit: (p, point) => {
+    const enemy = p.targetId != null ? enemies.lookup(p.targetId) : nearestEnemy(point.x, point.z, 1.2);
+    if (enemy && enemy.alive) {
+      enemy.applyDamage(p.damage, 'tower');
+      if (p.effect === 'blind') enemy.applyBlind(5);
+    }
+  },
+  onExplode: (p, point) => {
+    audio.explosion();
+    for (const enemy of enemies.list) {
+      if (!enemy.alive) continue;
+      if (dist(enemy.x, enemy.z, point.x, point.z) <= p.aoe) enemy.applyDamage(p.damage, 'tower');
+    }
+  },
+});
+
+const towers = [];
+let rateBoost = { factor: 1, timer: 0 };
+let goldBoost = { factor: 1, timer: 0 };
+let shield = 0;
+
+const director = new WaveDirector({
+  spawn: (key, opts) => enemies.spawn(key, opts),
+  enemyCount: () => enemies.alive.length,
+  difficulty: save.getSetting('difficulty'),
+});
+
+const abilities = new AbilityManager({
+  damageArea: (x, z, radius, amount) => {
+    audio.explosion();
+    for (const e of enemies.list) {
+      if (e.alive && dist(e.x, e.z, x, z) <= radius) e.applyDamage(amount, 'ability');
+    }
+  },
+  slowAll: (factor, duration) => {
+    for (const e of enemies.list) if (e.alive) e.applySlow(factor, duration);
+  },
+  healLives: (n) => { state.lives = Math.min(30, state.lives + n); },
+  goldMultiplier: (factor, duration) => { goldBoost = { factor, timer: duration }; },
+  towerRate: (factor, duration) => { rateBoost = { factor, timer: duration }; },
+  shieldGate: (amount) => { shield += amount; },
+  spawnGuardian: () => {},
+});
+
+/* ---------------- placement ---------------- */
+
+function groundAt(ev) {
+  return engine.screenToGround(ev.clientX, ev.clientY);
+}
+
+function validSpot(x, z, def) {
+  if (!world.terrain) return false;
+  const dRoad = world.terrain.distanceToRoad(x, z);
+  if (dRoad < WORLD.roadWidth + 1.6) return false;
+  if (Math.abs(x) > 60 || Math.abs(z) > 60) return false;
+  for (const t of towers) if (dist(t.x, t.z, x, z) < 4.2) return false;
+  return true;
+}
+
+function placeTower(key, x, z) {
+  const def = TOWERS.find((t) => t.key === key);
+  if (!def) return false;
+  if (state.gold < def.cost) { audio.deny(); ui.toast('ذهب غير كافٍ'); return false; }
+  if (!validSpot(x, z, def)) { audio.deny(); ui.toast('لا يمكن البناء هنا'); return false; }
+  const tower = new Tower(def, x, z, { y: world.terrain.height(x, z), scale: WORLD.towerScale });
+  engine.scene.add(tower.model);
+  towers.push(tower);
+  state.gold -= def.cost;
+  audio.click();
+  bus.emit(EVENTS.TOWER_BUILT, { tower });
+  return true;
+}
+
+ui.onTowerPick((key) => {
+  state.selected = state.selected === key ? null : key;
+  audio.click();
+});
+
+engine.canvas.addEventListener('pointerdown', (ev) => {
+  if (!state.running || state.over) return;
+  const point = groundAt(ev);
+  if (!point) return;
+  if (state.selected) placeTower(state.selected, point.x, point.z);
+});
+
+engine.canvas.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  engine.zoomBy(ev.deltaY > 0 ? -1 : 1);
+}, { passive: false });
+
+/* ---------------- combat wiring ---------------- */
+
+bus.on(EVENTS.TOWER_FIRE, ({ tower, target, damage, def }) => {
+  audio.shot(def.projectile);
+  projectiles.fire(tower, target, damage);
+  if (def.projectile === 'flame' && target.alive) target.applyBurn(4, 2.5);
+});
+
+bus.on(EVENTS.ENEMY_DIED, ({ enemy }) => {
+  state.kills++;
+  const reward = Math.round(enemy.reward * (goldBoost.factor || 1));
+  state.gold += reward;
+  director.onEnemyKilled();
+});
+
+bus.on(EVENTS.ENEMY_ESCAPED, () => {
+  director.onEnemyLeaked();
+  if (shield > 0) { shield--; return; }
+  state.lives--;
+  if (state.lives <= 0) endRun(false);
+});
+
+bus.on(EVENTS.WAVE_END, ({ reward }) => {
+  state.gold += reward;
+  state.wave = director.waveIndex;
+  abilities.unlockForWave(director.waveIndex);
+  ui.toast(`انتهت الموجة ${director.waveIndex} · +${reward} ذهب`);
+});
+
+bus.on(EVENTS.WAVE_START, ({ wave }) => {
+  state.wave = wave;
+  audio.waveStart();
+  abilities.unlockForWave(wave);
+});
+
+bus.on(EVENTS.GAME_WIN, () => endRun(true));
+
+function endRun(win) {
+  if (state.over) return;
+  state.over = true;
+  state.running = false;
+  save.recordRun({ wave: director.waveIndex, win });
+  ui.showEnd(win ? 'win' : 'lose', { wave: director.waveIndex, kills: state.kills, lives: state.lives });
+}
+
+function nearestEnemy(x, z, maxDist) {
+  let best = null;
+  let bestD = maxDist;
+  for (const e of enemies.list) {
+    if (!e.alive) continue;
+    const d = dist(e.x, e.z, x, z);
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
+}
+
+/* ---------------- start ---------------- */
+
+ui.onStartWave(() => {
+  if (!state.running || state.over) return;
+  if (director.state === WAVE_STATE.RUNNING) return;
+  director.startWave();
+});
+
+ui.onSpeed(() => {
+  state.speed = loop.cycleSpeed();
+});
+
+const loop = new Loop({
+  onUpdate: (dt) => {
+    if (!state.running || state.over) return;
+    director.update(dt);
+    enemies.update(dt);
+    for (const t of towers) t.update(dt, enemies.list, { rateMultiplier: rateBoost.timer > 0 ? rateBoost.factor : 1 });
+    projectiles.update(dt, (id) => enemies.lookup(id));
+    abilities.update(dt);
+    if (rateBoost.timer > 0) rateBoost.timer -= dt;
+    if (goldBoost.timer > 0) goldBoost.timer -= dt;
+  },
+  onRender: (dt) => {
+    world.update(engine.camera);
+    engine.render();
+  },
+});
+
+function syncUi() {
+  ui.update({
+    lives: state.lives,
+    gold: Math.round(state.gold),
+    wave: state.wave,
+    totalWaves: WAVES.total,
+    speed: state.speed,
+    selected: state.selected,
+    startLabel: director.state === WAVE_STATE.RUNNING ? 'الموجة جارية' : (state.wave === 0 ? 'ابدأ الموجة الأولى' : 'الموجة التالية'),
+    affordable: (def) => state.gold >= def.cost,
+  });
+}
+setInterval(syncUi, 150);
+
+ui.showStart((difficulty) => {
+  save.setSetting('difficulty', difficulty);
+  const d = { easy: 1050, normal: 780, hard: 620 }[difficulty] ?? 780;
+  state.gold = d;
+  state.lives = { easy: 28, normal: 20, hard: 15 }[difficulty] ?? 20;
+  state.running = true;
+  director.setDifficulty(difficulty);
+  audio.ensure();
+  syncUi();
+  ui.toast('ابنِ أبراجك بجانب الطريق ثم أطلق الموجة');
+});
+
+loop.start();
+window.__game = { state, towers, enemies, director, engine, world, projectiles };
