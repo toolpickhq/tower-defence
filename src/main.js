@@ -325,6 +325,7 @@ bus.on(EVENTS.ENEMY_DIED, ({ enemy }) => {
     engine.shake(2.4, 1.0);
     audio.explosion();
     director.bossAlive = null;
+    engine.setCameraBias(1);
     ui.hideBoss();
     ui.toast(`سقط ${enemy.def.name} · +${reward} ذهب`);
     bus.emit(EVENTS.BOSS_DIED, { enemy, reward });
@@ -333,6 +334,7 @@ bus.on(EVENTS.ENEMY_DIED, ({ enemy }) => {
 
 bus.on(EVENTS.BOSS_SPAWN, ({ enemy }) => {
   ui.showBoss(enemy);
+  engine.setCameraBias(0.78);        // pull back so the boss and its bar fit
   engine.shake(1.2, 0.7);
   audio.waveStart();
   ui.toast(`زعيم قادم: ${enemy.def.name}`);
@@ -341,7 +343,7 @@ bus.on(EVENTS.BOSS_SPAWN, ({ enemy }) => {
 bus.on(EVENTS.ENEMY_ESCAPED, ({ enemy }) => {
   fx.explosion({ x: enemy.x, y: enemy.y, z: enemy.z }, 2.2, 0xff6b4a);
   director.onEnemyLeaked();
-  if (enemy.def && enemy.def.boss) { director.bossAlive = null; ui.hideBoss(); }
+  if (enemy.def && enemy.def.boss) { director.bossAlive = null; engine.setCameraBias(1); ui.hideBoss(); }
   if (shield > 0) { shield--; return; }
   state.lives--;
   if (state.lives <= 0) endRun(false);
