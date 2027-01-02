@@ -76,7 +76,7 @@ export class TowerPanel {
 
     box.appendChild(el('div', 'twlevel',
       `<span class="pips">${pips(t.level, TOWER_LEVELS.maxLevel)}</span>`
-      + `<span class="lvl">مستوى <bdi dir="ltr">${toArabicDigits(t.level)}</bdi></span>`));
+      + `<span class="lvl">المستوى <bdi dir="ltr">${toArabicDigits(t.level)}</bdi> من <bdi dir="ltr">${toArabicDigits(TOWER_LEVELS.maxLevel)}</bdi></span>`));
 
     const stats = el('div', 'twstats');
     const rows = [
