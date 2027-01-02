@@ -42,6 +42,7 @@ const world = new World(engine.scene, { seed: 1337 }).build();
 engine.scene.fog.color.copy(world.sky.hazeColor());
 
 const enemies = new EnemyManager(engine.scene, world.road);
+enemies.setCamera(engine.camera);
 const projectiles = new ProjectileManager(engine.scene, {
   onHit: (p, point) => {
     const enemy = p.targetId != null ? enemies.lookup(p.targetId) : nearestEnemy(point.x, point.z, 1.2);
