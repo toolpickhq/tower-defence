@@ -107,10 +107,10 @@ export const ENEMIES = {
  * it is alive.
  * ------------------------------------------------------------------ */
 export const BOSSES = [
-  { wave: 3,  key: 'boss_warden',  name: 'سيد الرمال',    title: 'حارس الكثبان',      hp: 2600,  speed: 1.15, reward: 320,  radius: 1.55, armor: 0.2, color: '#c4552f' },
-  { wave: 6,  key: 'boss_colossus', name: 'جبار الوادي',   title: 'هدّام الأبراج',     hp: 7200,  speed: 1.05, reward: 620,  radius: 1.7,  armor: 0.3, color: '#8c3f5e' },
-  { wave: 9,  key: 'boss_tyrant',  name: 'طاغية المعبد',  title: 'سالب القرابين',     hp: 15000, speed: 1.0,  reward: 980,  radius: 1.85, armor: 0.35, color: '#5c4a8c' },
-  { wave: 12, key: 'boss_king',    name: 'ملك الغزاة',    title: 'آخر القوافل',       hp: 26000, speed: 0.95, reward: 1600, radius: 2.0,  armor: 0.4, color: '#8c6a2f' },
+  { wave: 3,  key: 'boss_warden',  name: 'سيد الرمال',    title: 'حارس الكثبان',      hp: 2600,  speed: 1.15, reward: 320,  radius: 1.95, armor: 0.2, color: '#c4552f' },
+  { wave: 6,  key: 'boss_colossus', name: 'جبار الوادي',   title: 'هدّام الأبراج',     hp: 7200,  speed: 1.05, reward: 620,  radius: 2.1,  armor: 0.3, color: '#8c3f5e' },
+  { wave: 9,  key: 'boss_tyrant',  name: 'طاغية المعبد',  title: 'سالب القرابين',     hp: 15000, speed: 1.0,  reward: 980,  radius: 2.25, armor: 0.35, color: '#5c4a8c' },
+  { wave: 12, key: 'boss_king',    name: 'ملك الغزاة',    title: 'آخر القوافل',       hp: 26000, speed: 0.95, reward: 1600, radius: 2.4,  armor: 0.4, color: '#8c6a2f' },
 ];
 
 /* registered as ordinary enemy defs so the manager and the models can find
