@@ -89,14 +89,6 @@
   .endstats{display:flex;justify-content:center;gap:26px;margin:6px 0 4px}
   .endstats div{text-align:center}.endstats b{display:block;font-size:22px;color:#f0d38e}
   .endstats span{font-size:10px;color:#a49a80}
-  /* short screens: the ability rail collapses behind the القدرات button */
-  @media (max-height:560px){
-    .abilities{display:none}
-    .abilities.open{display:grid;position:absolute;left:6px;right:6px;top:52px;z-index:25;
-      padding:6px;border-radius:10px;background:linear-gradient(180deg,rgba(16,26,22,.99),rgba(8,14,12,.99));
-      border:1px solid rgba(214,178,106,.35);box-shadow:0 18px 40px rgba(0,0,0,.6)}
-    #app{position:relative}
-  }
   @media (min-height:561px){
     [data-ui="abToggle"]{display:none}
   }
@@ -106,6 +98,14 @@
     .diffs{grid-template-columns:1fr}
     .tw{min-height:54px}.tw .nm{font-size:8.5px}
     .panel{padding:18px 14px}
+  }
+  /* short screens, after the base rules so these win: one scrollable shop row */
+  @media (max-height:560px){
+    .dock{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;
+      padding-bottom:4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+    .dock::-webkit-scrollbar{height:5px}
+    .dock::-webkit-scrollbar-thumb{background:rgba(214,178,106,.45);border-radius:4px}
+    .dock .tw{flex:0 0 92px;min-height:56px;scroll-snap-align:center}
   }
 </style>
 </head>
