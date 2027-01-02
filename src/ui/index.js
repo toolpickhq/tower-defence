@@ -11,6 +11,7 @@ import { TOWERS, ABILITIES, DIFFICULTIES, UI as UICFG } from '../core/config.js'
 import { formatNumber, toArabicDigits } from '../core/math.js';
 import { bus, EVENTS } from '../core/events.js';
 import { SettingsPanel } from './settings.js';
+import { SaveLoadScreen } from './saveload.js';
 
 const ICONS = {
   hmg: '<path d="M2 13h9v3H2z"/><path d="M11 12h9v2h-9z"/><path d="M6 16l-2 5M9 16l2 5"/>',
@@ -61,6 +62,7 @@ export class UI {
         </div>
         <div class="brand">حراس الآثار<small>GUARDIANS OF ANTIQUITIES</small></div>
         <div class="actions">
+          <button class="btn" data-ui="saves" title="الحفظ والتحميل" aria-label="الحفظ والتحميل">💾</button>
           <button class="btn" data-ui="settings" title="الإعدادات" aria-label="الإعدادات">⚙</button>
           <button class="btn" data-ui="abToggle">القدرات</button>
           <button class="btn" data-ui="speed">١×</button>
@@ -73,6 +75,7 @@ export class UI {
       <div class="toast" data-ui="toast"></div>
       <div class="screen" data-ui="screen" hidden></div>
       <div class="screen settings" data-ui="settingsPanel" hidden></div>
+      <div class="screen settings" data-ui="savesPanel" hidden></div>
     `;
     this.el.lives = this.root.querySelector('[data-ui="lives"]');
     this.el.gold = this.root.querySelector('[data-ui="gold"]');
@@ -89,6 +92,9 @@ export class UI {
     this.el.settingsBtn = this.root.querySelector('[data-ui="settings"]');
     this.el.settingsPanel = this.root.querySelector('[data-ui="settingsPanel"]');
     this.settings = new SettingsPanel(this.el.settingsPanel);
+    this.el.savesBtn = this.root.querySelector('[data-ui="saves"]');
+    this.el.savesPanel = this.root.querySelector('[data-ui="savesPanel"]');
+    this.saves = new SaveLoadScreen(this.el.savesPanel);
 
     this.el.dock.innerHTML = TOWERS.map((t) => `
       <button class="tw" data-tower="${t.key}" style="--c:${t.color}">
@@ -101,6 +107,15 @@ export class UI {
   /** open the settings panel; the caller decides what each change means */
   openSettings(values, handlers) {
     this.settings.open(values, handlers);
+  }
+
+  /** open the save/load screen; the caller owns what a snapshot means */
+  openSaves(slots, handlers, canSave = true) {
+    this.saves.open({ slots, canSave }, handlers);
+  }
+
+  onSaves(fn) {
+    this.el.savesBtn.addEventListener('click', fn);
   }
 
   onSettings(fn) {
