@@ -7,7 +7,7 @@
  */
 
 import { bus, EVENTS } from '../core/events.js';
-import { WAVES, DIFFICULTIES, ENEMIES } from '../core/config.js';
+import { WAVES, DIFFICULTIES, ENEMIES, bossForWave } from '../core/config.js';
 import { Rng } from '../core/math.js';
 
 export const WAVE_STATE = {
@@ -64,6 +64,12 @@ export class WaveDirector {
       }
       at += 0.6;
     }
+    const boss = bossForWave(waveNumber);
+    if (boss) {
+      // the boss leads the wave so the player sees it coming
+      for (const item of queue) item.at += 3.2;
+      queue.push({ key: boss.key, at: 0.4, boss: true });
+    }
     return queue.sort((a, b) => a.at - b.at);
   }
 
@@ -110,10 +116,14 @@ export class WaveDirector {
     while (this.queue.length && this.queue[0].at <= this.clock) {
       const item = this.queue.shift();
       const ramp = 1 + (WAVES.hpRamp || 0) * (this.waveIndex - 1);
-      this.spawn(item.key, {
+      const enemy = this.spawn(item.key, {
         hpScale: this.difficulty.hp * ramp,
         speedScale: this.difficulty.speed * Math.min(1.35, 1 + (WAVES.speedRamp || 0) * (this.waveIndex - 1)),
       });
+      if (enemy && enemy.def && enemy.def.boss) {
+        this.bossAlive = enemy;
+        bus.emit(EVENTS.BOSS_SPAWN, { enemy, wave: this.waveIndex });
+      }
       this.spawnedThisWave++;
     }
 
