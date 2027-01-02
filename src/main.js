@@ -20,6 +20,7 @@ import { AbilityManager } from './abilities/index.js';
 import { UI } from './ui/index.js';
 import { SaveStore } from './save/index.js';
 import { AudioBus } from './audio/index.js';
+import { FX } from './fx/index.js';
 
 const state = {
   gold: ECONOMY.startingGold,
@@ -41,11 +42,15 @@ const engine = new Engine(ui.el.canvas, { quality: save.getSetting('quality') })
 const world = new World(engine.scene, { seed: 1337 }).build();
 engine.scene.fog.color.copy(world.sky.hazeColor());
 
+const fx = new FX(engine.scene, engine.camera);
+fx.ambientDust(70);
+
 const enemies = new EnemyManager(engine.scene, world.road);
 enemies.setCamera(engine.camera);
 const projectiles = new ProjectileManager(engine.scene, {
   onHit: (p, point) => {
     const enemy = p.targetId != null ? enemies.lookup(p.targetId) : nearestEnemy(point.x, point.z, 1.2);
+    fx.impact({ x: point.x, y: point.y + 0.4, z: point.z }, p.color || 0xffc46a, 1);
     if (enemy && enemy.alive) {
       enemy.applyDamage(p.damage, 'tower');
       if (p.effect === 'blind') enemy.applyBlind(5);
@@ -53,6 +58,7 @@ const projectiles = new ProjectileManager(engine.scene, {
   },
   onExplode: (p, point) => {
     audio.explosion();
+    fx.explosion({ x: point.x, y: point.y, z: point.z }, Math.max(2.4, p.aoe * 0.7), p.color || 0xff8a3c);
     for (const enemy of enemies.list) {
       if (!enemy.alive) continue;
       if (dist(enemy.x, enemy.z, point.x, point.z) <= p.aoe) enemy.applyDamage(p.damage, 'tower');
@@ -138,18 +144,27 @@ engine.canvas.addEventListener('wheel', (ev) => {
 
 bus.on(EVENTS.TOWER_FIRE, ({ tower, target, damage, def }) => {
   audio.shot(def.projectile);
+  const muzzle = tower.muzzleWorld();
+  fx.muzzleFlash(muzzle, def.color);
+  if (def.projectile === 'sniper' || def.projectile === 'beam' || def.projectile === 'bullet') {
+    fx.tracer(muzzle, { x: target.x, y: 1, z: target.z }, def.color, def.projectile === 'sniper' ? 0.14 : 0.07);
+  }
+  if (def.projectile === 'flame') fx.dust({ x: muzzle.x, y: muzzle.y, z: muzzle.z }, 0xff9a4a);
   projectiles.fire(tower, target, damage);
   if (def.projectile === 'flame' && target.alive) target.applyBurn(4, 2.5);
 });
 
 bus.on(EVENTS.ENEMY_DIED, ({ enemy }) => {
+  fx.deathBurst({ x: enemy.x, y: enemy.y, z: enemy.z }, 0xd9a878);
+  fx.dust({ x: enemy.x, y: enemy.y, z: enemy.z });
   state.kills++;
   const reward = Math.round(enemy.reward * (goldBoost.factor || 1));
   state.gold += reward;
   director.onEnemyKilled();
 });
 
-bus.on(EVENTS.ENEMY_ESCAPED, () => {
+bus.on(EVENTS.ENEMY_ESCAPED, ({ enemy }) => {
+  fx.explosion({ x: enemy.x, y: enemy.y, z: enemy.z }, 2.2, 0xff6b4a);
   director.onEnemyLeaked();
   if (shield > 0) { shield--; return; }
   state.lives--;
@@ -209,6 +224,7 @@ const loop = new Loop({
     enemies.update(dt);
     for (const t of towers) t.update(dt, enemies.list, { rateMultiplier: rateBoost.timer > 0 ? rateBoost.factor : 1 });
     projectiles.update(dt, (id) => enemies.lookup(id));
+    fx.update(dt);
     abilities.update(dt);
     if (rateBoost.timer > 0) rateBoost.timer -= dt;
     if (goldBoost.timer > 0) goldBoost.timer -= dt;
@@ -246,4 +262,24 @@ ui.showStart((difficulty) => {
 });
 
 loop.start();
-window.__game = { state, towers, enemies, director, engine, world, projectiles };
+window.__game = {
+  state, towers, enemies, director, engine, world, projectiles, fx, placeTower, validSpot,
+  screenOf(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(engine.camera);
+    const r = engine.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height };
+  },
+  autoBuild(n = 6) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const t = 0.08 + i * 0.07;
+      const p = world.road.pointAt(t);
+      const tan = world.road.tangentAt(t);
+      const side = i % 2 ? 5.5 : -5.5;
+      const x = p.x - tan.z * side;
+      const z = p.z + tan.x * side;
+      if (placeTower('hmg', x, z)) out.push({ x, z });
+    }
+    return out;
+  },
+};
