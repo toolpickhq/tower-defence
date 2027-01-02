@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { ENEMIES } from '../core/config.js';
 import { Enemy } from './unit.js';
 import { Rng } from '../core/math.js';
+import { StatusFx } from './statusfx.js';
 
 export class EnemyManager {
   constructor(scene, road, { rng = new Rng(7) } = {}) {
@@ -84,6 +85,9 @@ export class EnemyManager {
     enemy.bar = bar;
     enemy.barFill = fill;
 
+    enemy.statusFx = new StatusFx(S);
+    mesh.add(enemy.statusFx.group);
+
     mesh.position.set(0, def.air ? 4 : S * 0.9, 0);
     enemy.mesh = mesh;
     this.group.add(mesh);
@@ -118,6 +122,7 @@ export class EnemyManager {
           e.barFill.position.x = -(e.def.radius * 3.4 * 2.6) * (1 - pct) / 2;
           e.barFill.material.color.setHSL(0.33 * pct, 0.75, 0.55);
         }
+        if (e.statusFx) e.statusFx.update(e, dt);
         if (e.dead) e.mesh.scale.multiplyScalar(1 - Math.min(1, dt * 4));
       }
       if (e.dead || e.escaped) {
