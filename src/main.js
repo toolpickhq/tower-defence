@@ -19,6 +19,7 @@ import { WaveDirector, WAVE_STATE } from './waves/director.js';
 import { AbilityManager } from './abilities/index.js';
 import { UI } from './ui/index.js';
 import { SaveStore } from './save/index.js';
+import { SaveSlots } from './save/slots.js';
 import { AudioBus } from './audio/index.js';
 import { FX } from './fx/index.js';
 
@@ -36,6 +37,7 @@ const state = {
 
 const ui = new UI(document.getElementById('app'));
 const save = new SaveStore();
+const slots = new SaveSlots();
 const audio = new AudioBus({ enabled: save.getSetting('sound') });
 const engine = new Engine(ui.el.canvas, { quality: save.getSetting('quality') });
 
@@ -130,6 +132,85 @@ function placeTower(key, x, z) {
   return true;
 }
 
+/* ---------------- campaigns: snapshot and restore ---------------- */
+
+/** what a save keeps: the board between waves, never live objects */
+function snapshotCampaign() {
+  return {
+    difficulty: save.getSetting('difficulty'),
+    wave: state.wave,
+    lives: state.lives,
+    kills: state.kills,
+    gold: state.gold,
+    towers: towers.map((t) => ({ key: t.def.key, level: t.level, x: t.x, z: t.z })),
+  };
+}
+
+function clearTowers() {
+  for (const t of towers) engine.scene.remove(t.model);
+  towers.length = 0;
+}
+
+/** rebuild the board from a snapshot; returns false if it cannot be applied */
+function restoreCampaign(snap) {
+  if (!snap || !Array.isArray(snap.towers)) return false;
+  clearTowers();
+  enemies.clear();
+  state.gold = Math.max(0, Number(snap.gold) || 0);
+  state.lives = Math.max(1, Number(snap.lives) || 20);
+  state.kills = Math.max(0, Number(snap.kills) || 0);
+  state.selected = null;
+  state.over = false;
+  state.running = true;
+  save.setSetting('difficulty', snap.difficulty || 'normal');
+  director.setDifficulty(snap.difficulty || 'normal');
+  for (const rec of snap.towers) {
+    const def = TOWERS.find((t) => t.key === rec.key);
+    if (!def) continue;
+    const tower = new Tower(def, rec.x, rec.z, {
+      y: world.terrain.height(rec.x, rec.z),
+      scale: WORLD.towerScale,
+      level: rec.level || 1,
+    });
+    engine.scene.add(tower.model);
+    towers.push(tower);
+  }
+  director.resumeAt(snap.wave || 0);
+  state.wave = director.waveIndex;
+  abilities.unlockForWave(Math.max(1, director.waveIndex));
+  ui.renderAbilities(abilities.list());
+  syncUi();
+  return true;
+}
+
+const saveHandlers = {
+  onSave: (id) => {
+    if (!state.running || state.over) { ui.toast('الحفظ متاح أثناء الحملة'); return; }
+    if (slots.save(id, snapshotCampaign())) ui.toast('تم الحفظ');
+    else ui.toast('تعذّر الحفظ');
+    refreshSaves();
+  },
+  onLoad: (id) => {
+    const snap = slots.get(id);
+    if (!snap) { ui.toast('الخانة فاضية'); return; }
+    if (!restoreCampaign(snap)) { ui.toast('ملف الحفظ غير صالح'); return; }
+    ui.saves.close();
+    audio.click();
+    ui.toast('تم التحميل · الموجة التالية جاهزة');
+  },
+  onDelete: (id) => {
+    slots.remove(id);
+    refreshSaves();
+  },
+  onClose: () => {},
+};
+
+function refreshSaves() {
+  ui.openSaves(slots.list(), saveHandlers, state.running && !state.over);
+}
+
+ui.onSaves(() => refreshSaves());
+
 ui.onTowerPick((key) => {
   state.selected = state.selected === key ? null : key;
   audio.click();
@@ -187,6 +268,7 @@ bus.on(EVENTS.WAVE_END, ({ reward }) => {
   state.gold += reward;
   state.wave = director.waveIndex;
   abilities.unlockForWave(director.waveIndex);
+  if (!state.over) slots.save('auto', snapshotCampaign());
   ui.toast(`انتهت الموجة ${director.waveIndex} · +${reward} ذهب`);
 });
 
@@ -319,6 +401,7 @@ ui.onSettings(() => {
 loop.start();
 window.__game = {
   state, towers, enemies, director, engine, world, projectiles, fx, placeTower, validSpot, endRun, abilities, ui,
+  slots, snapshotCampaign, restoreCampaign,
   screenOf(x, y, z) {
     const v = new THREE.Vector3(x, y, z).project(engine.camera);
     const r = engine.canvas.getBoundingClientRect();
