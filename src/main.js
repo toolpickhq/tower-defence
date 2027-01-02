@@ -282,6 +282,7 @@ ui.showStart((difficulty) => {
   state.running = true;
   director.setDifficulty(difficulty);
   ui.renderAbilities(abilities.list());
+  ui.wireAbilityToggle();
   abilities.unlockForWave(1);
   audio.ensure();
   syncUi();
