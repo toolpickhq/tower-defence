@@ -18,7 +18,7 @@ export const RENDER = {
   cameraFov: 42,
   cameraPitchDeg: 52,
   cameraYaw: 0.42,
-  cameraDist: { wide: 60, square: 56, tall: 54, portrait: 62 },
+  cameraDist: { wide: 40, square: 38, tall: 36, portrait: 42 },
   cameraZoom: { min: 0.55, max: 2.2, step: 0.08 },
   toneMapping: 'aces',
 };
