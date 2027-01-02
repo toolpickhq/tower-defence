@@ -21,7 +21,8 @@ export class WaveDirector {
   /**
    * @param {object} opts { spawn(key, opts), enemyCount(), difficulty }
    */
-  constructor({ spawn, enemyCount, difficulty = 'normal', rng = new Rng(21) } = {}) {
+  constructor({ spawn, enemyCount, difficulty = 'normal', rng = new Rng(21), totalOverride = 0 } = {}) {
+    this.totalOverride = totalOverride || 0;
     this.spawn = spawn;
     this.enemyCount = enemyCount || (() => 0);
     this.rng = rng;
@@ -45,8 +46,8 @@ export class WaveDirector {
     return key;
   }
 
-  get totalWaves() { return WAVES.total; }
-  get isLastWave() { return this.waveIndex >= WAVES.total; }
+  get totalWaves() { return this.totalOverride || WAVES.total; }
+  get isLastWave() { return this.waveIndex >= this.totalWaves; }
 
   /** build the spawn queue for a wave from the table plus difficulty scaling */
   buildQueue(waveNumber) {
@@ -76,7 +77,7 @@ export class WaveDirector {
     this.spawnedThisWave = 0;
     this.killedThisWave = 0;
     this.leakedThisWave = 0;
-    bus.emit(EVENTS.WAVE_START, { wave: this.waveIndex, total: WAVES.total, queue: this.queue.length });
+    bus.emit(EVENTS.WAVE_START, { wave: this.waveIndex, total: this.totalWaves, queue: this.queue.length });
     return true;
   }
 
@@ -98,9 +99,10 @@ export class WaveDirector {
     this.clock += dt;
     while (this.queue.length && this.queue[0].at <= this.clock) {
       const item = this.queue.shift();
+      const ramp = 1 + (WAVES.hpRamp || 0) * (this.waveIndex - 1);
       this.spawn(item.key, {
-        hpScale: this.difficulty.hp,
-        speedScale: this.difficulty.speed,
+        hpScale: this.difficulty.hp * ramp,
+        speedScale: this.difficulty.speed * Math.min(1.35, 1 + (WAVES.speedRamp || 0) * (this.waveIndex - 1)),
       });
       this.spawnedThisWave++;
     }
