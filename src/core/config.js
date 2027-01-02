@@ -43,7 +43,7 @@ export const WORLD = {
   riverDepth: 4.2,
   decorRocks: 34,
   towerSlotOffset: 5.4,
-  towerScale: 1.6,
+  towerScale: 2.2,
 };
 
 /* the road the raiders walk, in world units on the ground plane */
