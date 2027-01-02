@@ -48,7 +48,7 @@ export const WORLD = {
 
 /* the road the raiders walk, in world units on the ground plane */
 export const ROAD_POINTS = [
-  [-45, 30], [-30, 24], [-18, 11], [-6, 4], [6, -2],
+  [-37, 25], [-26, 21], [-18, 11], [-6, 4], [6, -2],
   [18, -4], [27, 4], [32, 15], [26, 26], [15, 31],
 ];
 
