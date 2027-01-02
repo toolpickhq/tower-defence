@@ -34,7 +34,7 @@ export class Engine {
     this.scene.fog = new THREE.Fog(0xd9a878, RENDER.fogNear, RENDER.fogFar);
 
     this.camera = new THREE.PerspectiveCamera(RENDER.cameraFov, 1, 0.5, 400);
-    this.cameraTarget = new THREE.Vector3(0, 2.5, 6);
+    this.cameraTarget = new THREE.Vector3(-2, 2.5, 6);
     this.cameraZoom = 1;
     this.cameraPitch = THREE.MathUtils.degToRad(RENDER.cameraPitchDeg);
     this.cameraYaw = RENDER.cameraYaw;
